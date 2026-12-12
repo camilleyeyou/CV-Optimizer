@@ -1,5 +1,23 @@
 const multer = require('multer');
 const atsService = require('../services/atsService');
+const logger = require('../logger');
+
+// Log the real cause (these catches used to swallow it, leaving production
+// 500s undiagnosable) and tell the user when the AI provider is the problem
+// rather than their file.
+function handleAtsError(res, error, action, fallback) {
+  const status = error?.status;
+  logger.error(
+    { status, code: error?.code, type: error?.type, err: error?.message, action },
+    'ATS request failed'
+  );
+  if (status === 429 || status === 401 || status === 403) {
+    return res.status(503).json({
+      error: 'The AI service is unavailable right now. Please try again shortly.',
+    });
+  }
+  return res.status(500).json({ error: fallback });
+}
 
 // Configure multer for PDF uploads (in memory)
 const upload = multer({
@@ -57,7 +75,7 @@ const analyzeResume = async (req, res) => {
 
       res.json(analysis);
     } catch (error) {
-      res.status(500).json({ error: 'Failed to analyze resume. Please try again.' });
+      handleAtsError(res, error, 'analyze', 'Failed to analyze resume. Please try again.');
     }
   });
 };
@@ -115,8 +133,7 @@ const optimizeResume = async (req, res) => {
 
       res.json(optimized);
     } catch (error) {
-      console.error('optimizeResume failed:', error?.status, error?.code, error?.message);
-      res.status(500).json({ error: 'Failed to optimize resume. Please try again.' });
+      handleAtsError(res, error, 'optimize', 'Failed to optimize resume. Please try again.');
     }
   });
 };
@@ -149,7 +166,7 @@ const parseResume = async (req, res) => {
 
       res.json(parsed);
     } catch (error) {
-      res.status(500).json({ error: 'Failed to parse resume. Please try again.' });
+      handleAtsError(res, error, 'parse', 'Failed to parse resume. Please try again.');
     }
   });
 };
@@ -168,7 +185,7 @@ const quickScore = async (req, res) => {
     const result = await atsService.quickScore(resumeData, jobTitle.trim(), (jobDescription || '').trim());
     res.json(result);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to score resume.' });
+    handleAtsError(res, error, 'score', 'Failed to score resume.');
   }
 };
 
@@ -198,7 +215,7 @@ const publicQuickScore = async (req, res) => {
     const result = await atsService.quickScoreFromText(resumeText, jobTitle.trim());
     res.json(result);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to score resume.' });
+    handleAtsError(res, error, 'score', 'Failed to score resume.');
   }
 };
 

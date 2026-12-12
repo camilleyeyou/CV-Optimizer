@@ -1,4 +1,5 @@
 const { createClient } = require('@supabase/supabase-js');
+const logger = require('../logger');
 
 const supabase = createClient(
   process.env.SUPABASE_URL || '',
@@ -33,6 +34,7 @@ const requireCredits = async (req, res, next) => {
         .single();
 
       if (insertError) {
+        logger.error({ err: insertError.message, userId: req.user.id }, 'credit check: profile create failed');
         return res.status(500).json({ error: 'Failed to check credits' });
       }
       profile = newProfile;
@@ -64,6 +66,7 @@ const requireCredits = async (req, res, next) => {
     });
 
     if (rpcError) {
+      logger.error({ err: rpcError.message, userId: req.user.id }, 'credit check: deduct_credit failed');
       return res.status(500).json({ error: 'Failed to check credits' });
     }
 
@@ -90,6 +93,7 @@ const requireCredits = async (req, res, next) => {
 
     next();
   } catch (err) {
+    logger.error({ err: err?.message, userId: req.user?.id }, 'credit check failed');
     return res.status(500).json({ error: 'Failed to check credits' });
   }
 };
