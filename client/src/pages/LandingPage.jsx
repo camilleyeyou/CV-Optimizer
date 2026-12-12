@@ -9,6 +9,9 @@ import toast from 'react-hot-toast';
 import Seo from '../components/common/Seo';
 import { SITE_URL } from '../config/site';
 import { homepageJsonLd } from '../config/structuredData.mjs';
+import {
+  HOME_TITLE, homeDescription, TOOLS as TOOL_COPY, STEPS, homeFaqs,
+} from '../config/landingContent.mjs';
 import { startCheckout } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import HeroProductVisual from '../components/landing/HeroProductVisual';
@@ -25,7 +28,11 @@ import './LandingPage.css';
 const TEMPLATE_COUNT = __TEMPLATE_COUNT__;
 const FREE_TEMPLATE_COUNT = __FREE_TEMPLATE_COUNT__;
 
-const SEO_DESCRIPTION = `Score your resume against applicant tracking systems, fix what they flag, and export a clean PDF or DOCX. 11 AI tools and ${TEMPLATE_COUNT} templates, free to start.`;
+const SEO_DESCRIPTION = homeDescription(TEMPLATE_COUNT);
+
+// Shown on the page and sent as FAQPage data — the same list, so the markup
+// never describes questions a visitor cannot see.
+const FAQS = homeFaqs({ freeTemplateCount: FREE_TEMPLATE_COUNT, templateCount: TEMPLATE_COUNT });
 
 // Built once at module scope: same inputs as the prerenderer's copy, so the
 // blocks <Seo> writes after hydration are identical to the ones already there.
@@ -34,6 +41,7 @@ const SEO_JSON_LD = homepageJsonLd({
   description: SEO_DESCRIPTION,
   freeTemplateCount: FREE_TEMPLATE_COUNT,
   templateCount: TEMPLATE_COUNT,
+  faqs: FAQS,
 });
 
 /* ---------------------------------------------------------------------------
@@ -62,38 +70,14 @@ const FACTS = [
   { value: 'Free', label: 'To start, no card required' },
 ];
 
-/* Every entry maps to a shipping endpoint or route. */
-const TOOLS = [
-  { icon: Sparkles, title: 'AI resume builder', desc: 'Generate a first draft from a job description, then edit it line by line.' },
-  { icon: Target, title: 'ATS score checker', desc: 'Score a resume against applicant tracking systems and see the keywords it is missing.' },
-  { icon: Wand2, title: 'Job tailoring', desc: 'Rewrite an existing resume against a specific posting without starting over.' },
-  { icon: PenTool, title: 'Summary and bullet writer', desc: 'Turn plain notes into achievement bullets that lead with the result.' },
-  { icon: ListChecks, title: 'Skill suggestions', desc: 'Surface the skills a role expects that your resume does not yet mention.' },
-  { icon: Mail, title: 'Cover letters', desc: 'Draft a letter that matches your resume to the posting, then export it.' },
-  { icon: MessageSquare, title: 'Interview prep', desc: 'Practice role-specific questions and get your answers assessed.' },
-  { icon: Mail, title: 'Follow-up emails', desc: 'Write thank-you, check-in and negotiation emails in your own register.' },
-  { icon: Globe, title: 'Resume translation', desc: 'Translate a finished resume while keeping its layout intact.' },
-  { icon: Briefcase, title: 'Job tracker', desc: 'Move applications through stages on a board so nothing goes quiet.' },
-  { icon: LineChart, title: 'Score history', desc: 'Watch your ATS scores move over time and see which keywords keep recurring.' },
+/* Every entry maps to a shipping endpoint or route. The copy lives in
+   config/landingContent.mjs so the prerendered HTML carries the same words;
+   icons pair with it by position. */
+const TOOL_ICONS = [
+  Sparkles, Target, Wand2, PenTool, ListChecks, Mail,
+  MessageSquare, Mail, Globe, Briefcase, LineChart,
 ];
-
-const STEPS = [
-  {
-    n: '01',
-    title: 'Start from anywhere',
-    desc: 'Import an existing resume, paste a job description and let AI draft one, or begin from a blank template.',
-  },
-  {
-    n: '02',
-    title: 'Fix what the filter flags',
-    desc: 'Score against applicant tracking systems, add the keywords you are missing, and tighten weak bullets.',
-  },
-  {
-    n: '03',
-    title: 'Export and apply',
-    desc: 'Download a clean PDF or DOCX, generate a matching cover letter, and track every application in one place.',
-  },
-];
+const TOOLS = TOOL_COPY.map((tool, i) => ({ ...tool, icon: TOOL_ICONS[i] ?? Sparkles }));
 
 /* Plans come from config/pricing.js so this teaser and /pricing can never
    disagree. The quarterly rate is quoted here because it is the period most
@@ -127,7 +111,7 @@ const LandingPage = () => {
   return (
     <div className="lp">
       <Seo
-        title="CV Optimizer — Build ATS-Optimized Resumes with AI"
+        title={HOME_TITLE}
         description={SEO_DESCRIPTION}
         path="/"
         jsonLd={SEO_JSON_LD}
@@ -366,6 +350,23 @@ const LandingPage = () => {
         <p className="lp-plans-more">
           <Link to="/pricing">Compare plans in full, and see weekly and monthly rates</Link>
         </p>
+      </section>
+
+      {/* ================= FAQ ================= */}
+      <section className="lp-section" id="faq">
+        <header className="lp-section-head">
+          <span className="eyebrow">Questions</span>
+          <h2 className="display-3">Resume builder and ATS checker FAQ</h2>
+        </header>
+
+        <div className="lp-faq">
+          {FAQS.map(({ q, a }) => (
+            <div key={q} className="lp-faq-item">
+              <h3 className="lp-faq-q">{q}</h3>
+              <p className="lp-faq-a">{a}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* ================= CLOSING CTA ================= */}

@@ -120,8 +120,26 @@ check(`structured data: all ${templates.length} template pages carry valid Softw
   if (!app) bad.push('no SoftwareApplication');
   if (app && (app.aggregateRating || app.review)) bad.push('fabricated rating/review markup');
   if (app && !(app.offers?.length >= 2)) bad.push('SoftwareApplication missing free/pro offers');
+  // FAQ markup only counts when the questions are on the page, so both halves
+  // are checked: the FAQPage block and the visible questions in the HTML.
+  const faq = blocks.find((b) => b['@type'] === 'FAQPage');
+  if (!(faq?.mainEntity?.length >= 3)) bad.push('no FAQPage with 3+ questions');
+  else if (faq.mainEntity.some((q) => !html.includes(q.name.replace(/&/g, '&amp;')))) bad.push('FAQPage question not visible in HTML');
   check('structured data: homepage carries WebSite + SoftwareApplication with offers, no invented ratings',
     bad.length === 0, bad.join(' | '));
+}
+
+// AI crawlers do not run JavaScript, so the homepage copy beyond the hero has
+// to be in the static HTML, and llms.txt has to exist and name this origin.
+{
+  const home = readBuilt('index.html') || '';
+  const bad = [];
+  if ((home.match(/class="lp-tool-title"/g) || []).length < 11) bad.push('tools missing from static HTML');
+  if (!home.includes('class="lp-step-title"')) bad.push('steps missing from static HTML');
+  const llms = readBuilt('llms.txt') || '';
+  if (!llms.startsWith('# CV Optimizer')) bad.push('llms.txt missing');
+  else if (!llms.includes(`${SITE}/free-ats-resume-checker`)) bad.push('llms.txt does not link this origin');
+  check('static HTML: homepage carries tools, steps and FAQ; llms.txt is built', bad.length === 0, bad.join(' | '));
 }
 
 // ---- 3. assets -------------------------------------------------------------

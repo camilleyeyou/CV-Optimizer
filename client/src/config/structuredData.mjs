@@ -14,8 +14,10 @@
  * aggregateRating, no reviews, nothing we do not actually have —
  * verify-seo.mjs fails the build if any sneak in.
  */
-export function homepageJsonLd({ siteUrl, description, freeTemplateCount, templateCount }) {
-  return [
+export function homepageJsonLd({
+  siteUrl, description, freeTemplateCount, templateCount, faqs = [],
+}) {
+  const blocks = [
     {
       '@context': 'https://schema.org',
       '@type': 'WebSite',
@@ -67,6 +69,21 @@ export function homepageJsonLd({ siteUrl, description, freeTemplateCount, templa
       publisher: { '@type': 'Organization', name: 'CV Optimizer', url: siteUrl },
     },
   ];
+  // The homepage FAQ (config/landingContent.mjs). Passed in rather than
+  // imported so this module stays dependency-free, and only emitted when the
+  // page renders those same questions.
+  if (faqs.length) {
+    blocks.push({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: faqs.map(({ q, a }) => ({
+        '@type': 'Question',
+        name: q,
+        acceptedAnswer: { '@type': 'Answer', text: a },
+      })),
+    });
+  }
+  return blocks;
 }
 
 export default homepageJsonLd;

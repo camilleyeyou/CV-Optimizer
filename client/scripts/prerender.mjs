@@ -13,6 +13,9 @@ import { createRequire } from 'node:module';
 import { resolveSiteOrigin } from './site-origin.mjs';
 import { homepageJsonLd } from '../src/config/structuredData.mjs';
 import {
+  HOME_TITLE, homeDescription, TOOLS as HOME_TOOLS, STEPS as HOME_STEPS, homeFaqs,
+} from '../src/config/landingContent.mjs';
+import {
   ATS_CHECKER_PATH,
   ATS_CHECKER_TITLE,
   ATS_CHECKER_DESCRIPTION,
@@ -54,21 +57,24 @@ const { templateContent, templateFacts } = (new Function(
   `${contentSrc}\nreturn { templateContent, templateFacts };`,
 ))(getTemplate, TEMPLATES);
 
-const HOME_DESC = `Score your resume against applicant tracking systems, fix what they flag, and export a clean PDF or DOCX. 11 AI tools and ${TEMPLATES.length} templates, free to start.`;
+const FREE_TEMPLATE_COUNT = TEMPLATES.filter((t) => !t.premium).length;
+const HOME_DESC = homeDescription(TEMPLATES.length);
+const HOME_FAQS = homeFaqs({ freeTemplateCount: FREE_TEMPLATE_COUNT, templateCount: TEMPLATES.length });
 
 const routes = [
   {
     out: ['index.html'],
     path: '/',
-    title: 'CV Optimizer — Build ATS-Optimized Resumes with AI',
+    title: HOME_TITLE,
     description: HOME_DESC,
     // Same builder LandingPage.jsx hands to <Seo>, so the crawler HTML and the
     // hydrated DOM carry identical structured data.
     jsonLd: homepageJsonLd({
       siteUrl: SITE_URL,
       description: HOME_DESC,
-      freeTemplateCount: TEMPLATES.filter((t) => !t.premium).length,
+      freeTemplateCount: FREE_TEMPLATE_COUNT,
       templateCount: TEMPLATES.length,
+      faqs: HOME_FAQS,
     }),
     // Must mirror the hero in LandingPage.jsx — same copy, same class names.
     // A crawler that does not run JS sees only this, so drift here means the
@@ -86,6 +92,44 @@ const routes = [
             </div>
             <p class="lp-hero-trust">No card required. 5 AI credits every month on the free plan.</p>
           </div>
+        </div>
+      </section>
+      <section class="lp-section" id="features">
+        <header class="lp-section-head">
+          <span class="eyebrow">The toolkit</span>
+          <h2 class="display-3">Eleven tools, one job search</h2>
+          <p class="lead">Everything between a blank page and a signed offer, in a single workspace.</p>
+        </header>
+        <div class="lp-tools">
+          ${HOME_TOOLS.map(({ title, desc }) => `<article class="lp-tool"><h3 class="lp-tool-title">${esc(title)}</h3><p class="lp-tool-desc">${esc(desc)}</p></article>`).join('\n          ')}
+        </div>
+      </section>
+      <section class="lp-ats" id="ats-checker">
+        <div class="lp-ats-card">
+          <div class="lp-ats-intro">
+            <span class="eyebrow">Try it now</span>
+            <h2 class="display-3">Score your resume in seconds</h2>
+            <p class="lead">Paste your resume text and the role you are targeting. You will get a compatibility score and the keywords the posting expects but your resume does not mention. No account, no card.</p>
+            <p class="lp-ats-more"><a href="/free-ats-resume-checker">How the score works and how to raise it</a></p>
+          </div>
+        </div>
+      </section>
+      <section class="lp-section">
+        <header class="lp-section-head">
+          <span class="eyebrow">How it works</span>
+          <h2 class="display-3">Three steps to a stronger application</h2>
+        </header>
+        <ol class="lp-steps">
+          ${HOME_STEPS.map(({ n, title, desc }) => `<li class="lp-step"><span class="lp-step-n mono">${n}</span><h3 class="lp-step-title">${esc(title)}</h3><p class="lp-step-desc">${esc(desc)}</p></li>`).join('\n          ')}
+        </ol>
+      </section>
+      <section class="lp-section" id="faq">
+        <header class="lp-section-head">
+          <span class="eyebrow">Questions</span>
+          <h2 class="display-3">Resume builder and ATS checker FAQ</h2>
+        </header>
+        <div class="lp-faq">
+          ${HOME_FAQS.map(({ q, a }) => `<div class="lp-faq-item"><h3 class="lp-faq-q">${esc(q)}</h3><p class="lp-faq-a">${esc(a)}</p></div>`).join('\n          ')}
         </div>
       </section>`,
   },
@@ -495,6 +539,46 @@ writeFileSync(join(BUILD, 'sitemap.xml'), sitemap);
     throw new Error('prerender: robots.txt has no Sitemap line to rewrite');
   }
   writeFileSync(robotsFile, robots.replace(/^Sitemap: .+$/m, `Sitemap: ${SITE_URL}/sitemap.xml`));
+}
+
+// ---- llms.txt --------------------------------------------------------------
+// A plain-text map of the site for AI assistants (the llmstxt.org format).
+// Their crawlers read text, not the app, so this tells them in one file what
+// CV Optimizer is, what is free, and which pages answer which question. Built
+// from the same copy as the pages, with this build's own origin.
+{
+  const line = (path, label, desc) => `- [${label}](${SITE_URL}${path}): ${text(desc).replace(/\s+/g, ' ').trim()}`;
+  const llms = `# CV Optimizer
+
+> ${HOME_DESC} Free to start with no card; Pro adds unlimited AI, every template, cover letter export, shareable links and resume translation.
+
+CV Optimizer is a web app for job seekers. It scores a resume against applicant tracking systems (ATS), shows the keywords a job posting expects that the resume is missing, and helps rewrite and export it.
+
+## Main pages
+
+${line('/', 'Home', HOME_DESC)}
+${line(ATS_CHECKER_PATH, 'Free ATS resume checker', ATS_CHECKER_DESCRIPTION)}
+${line('/templates', 'Resume templates', GALLERY_DESC)}
+${line('/pricing', 'Pricing', 'Free plan with 5 AI credits a month; Pro billed weekly, monthly or quarterly.')}
+
+## Tools
+
+${HOME_TOOLS.map(({ title, desc }) => `- ${title}: ${desc}`).join('\n')}
+
+## Questions
+
+${HOME_FAQS.map(({ q, a }) => `- ${q} ${a}`).join('\n')}
+
+## Templates
+
+${TEMPLATES.map((t) => line(`/templates/${t.id}`, `${t.name} resume template`, templateContent(t.id).tagline)).join('\n')}
+
+## Optional
+
+${line('/privacy', 'Privacy policy', 'How CV Optimizer collects, uses and protects personal data.')}
+${line('/terms', 'Terms of service', 'The terms that govern use of CV Optimizer.')}
+`;
+  writeFileSync(join(BUILD, 'llms.txt'), llms);
 }
 
 console.log(`prerender: wrote ${files} HTML file(s) across ${routes.length} public routes (site: ${SITE_URL})`);

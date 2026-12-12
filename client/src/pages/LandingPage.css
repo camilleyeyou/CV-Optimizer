@@ -390,6 +390,44 @@
 }
 
 /* ============================================================================
+   FAQ
+   ========================================================================= */
+
+.lp-faq {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--space-6) var(--space-8);
+  max-width: 1040px;
+  margin-inline: auto;
+}
+
+.lp-faq-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border-default);
+}
+
+.lp-faq-q {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-heading);
+  color: var(--text-primary);
+}
+
+.lp-faq-a {
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--text-tertiary);
+}
+
+@media (max-width: 560px) {
+  .lp-faq { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ============================================================================
    QUOTES
    ========================================================================= */
 
