@@ -11,6 +11,9 @@ import { useAuth } from '../context/AuthContext';
 import { useResume } from '../context/ResumeContext';
 import { isTemplateSlug } from '../config/templateContent';
 import { getTemplate } from '../config/templates';
+import { INTERVALS, DEFAULT_INTERVAL } from '../config/pricing';
+import { startCheckout } from '../services/api';
+import toast from 'react-hot-toast';
 
 const MIN_PASSWORD = 8;
 
@@ -36,6 +39,26 @@ const Register = () => {
   const rawTemplate = searchParams.get('template');
   const preselected = rawTemplate && isTemplateSlug(rawTemplate) ? rawTemplate : null;
 
+  // Carried from an "Upgrade to Pro" click by a signed-out visitor, so they go
+  // straight on to checkout after signing up instead of landing on the
+  // dashboard and having to find the pricing page again.
+  const wantsPro = searchParams.get('plan') === 'pro';
+  const rawInterval = searchParams.get('interval');
+  const checkoutInterval = wantsPro
+    ? (INTERVALS.some((i) => i.id === rawInterval) ? rawInterval : DEFAULT_INTERVAL)
+    : null;
+
+  // Where Google and the confirmation email bring the user back to, keeping
+  // both intents. Both values are validated above, so they are safe in a URL.
+  const returnParams = new URLSearchParams();
+  if (preselected) returnParams.set('template', preselected);
+  if (checkoutInterval) {
+    returnParams.set('plan', 'pro');
+    returnParams.set('interval', checkoutInterval);
+  }
+  const returnQuery = returnParams.toString();
+  const returnPath = returnQuery ? `/register?${returnQuery}` : '/register';
+
   // Whichever path signed the user up owns the hand-off. Set before the account
   // exists so the effect below cannot race the email form to it.
   const handedOff = useRef(false);
@@ -46,6 +69,20 @@ const Register = () => {
    * signed up, so it falls through to the dashboard.
    */
   const goAfterAuth = useCallback(async () => {
+    // A paid-plan choice wins: it is the reason they signed up. If checkout
+    // cannot start, the pricing page explains why and offers the button again.
+    if (checkoutInterval) {
+      try {
+        const { url } = await startCheckout('pro', checkoutInterval);
+        if (url) {
+          window.location.href = url;
+          return;
+        }
+      } catch { /* fall through to the pricing page */ }
+      toast.error('Your account is ready, but checkout did not open. Please try again from here.');
+      navigate('/pricing', { replace: true });
+      return;
+    }
     if (preselected) {
       try {
         const resume = await createResume(preselected);
@@ -56,7 +93,7 @@ const Register = () => {
       } catch { /* fall through to the dashboard */ }
     }
     navigate('/dashboard', { replace: true });
-  }, [preselected, createResume, navigate]);
+  }, [checkoutInterval, preselected, createResume, navigate]);
 
   /**
    * Google returns to this page rather than straight to the dashboard whenever a
@@ -102,9 +139,7 @@ const Register = () => {
         lastName: formData.lastName,
         // Bring a confirmed user back here rather than to the site root, so the
         // effect above can still spend a preselected template.
-        emailRedirectTo: `${window.location.origin}${
-          preselected ? `/register?template=${preselected}` : '/register'
-        }`,
+        emailRedirectTo: `${window.location.origin}${returnPath}`,
       });
 
       // No session means the project requires email confirmation, so there is
@@ -148,7 +183,9 @@ const Register = () => {
             <p>
               Your account is created. Click the link we sent to{' '}
               <strong>{formData.email}</strong> to activate it
-              {preselected && <> — your {getTemplate(preselected).name} template is waiting</>}.
+              {checkoutInterval
+                ? <> — you will go straight on to Pro checkout after that</>
+                : preselected && <> — your {getTemplate(preselected).name} template is waiting</>}.
             </p>
           </div>
         </AuthShell>
@@ -167,7 +204,9 @@ const Register = () => {
       <AuthShell
         title="Create your account"
         subtitle={
-          preselected
+          checkoutInterval
+            ? 'Create your free account, then you will go straight to secure checkout for Pro.'
+            : preselected
             ? `You will start on the ${getTemplate(preselected).name} template. You can change it any time.`
             : 'Free to start. No card required.'
         }
@@ -205,7 +244,7 @@ const Register = () => {
             registry, so it is safe to put in the URL. */}
         <GoogleButton
           mode="signup"
-          next={preselected ? `/register?template=${preselected}` : '/dashboard'}
+          next={returnQuery ? returnPath : '/dashboard'}
           onError={setError}
         />
         <div className="au-divider">or</div>
