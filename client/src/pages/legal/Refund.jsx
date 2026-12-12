@@ -1,11 +1,12 @@
 import LegalLayout from './LegalLayout';
 import { LEGAL } from '../../config/legal';
+import { LEGAL_DESCRIPTIONS } from '../../config/legalDescriptions.mjs';
 
 const Refund = () => (
   <LegalLayout
     title="Refund &amp; Cancellation Policy"
     slug="refund"
-    description={`Cancellation and refund terms for ${LEGAL.productName} subscriptions.`}
+    description={LEGAL_DESCRIPTIONS.refund}
   >
     <p>
       This policy explains how cancellations and refunds work for paid {LEGAL.productName}

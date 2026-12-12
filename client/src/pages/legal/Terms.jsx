@@ -1,11 +1,12 @@
 import LegalLayout from './LegalLayout';
 import { LEGAL } from '../../config/legal';
+import { LEGAL_DESCRIPTIONS } from '../../config/legalDescriptions.mjs';
 
 const Terms = () => (
   <LegalLayout
     title="Terms of Service"
     slug="terms"
-    description={`The terms that govern your use of ${LEGAL.productName}.`}
+    description={LEGAL_DESCRIPTIONS.terms}
   >
     <p>
       These Terms of Service (&ldquo;Terms&rdquo;) govern your access to and use of the

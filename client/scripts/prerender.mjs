@@ -25,6 +25,7 @@ import {
   ATS_CHECKER_FAQS,
   atsCheckerJsonLd,
 } from '../src/config/atsCheckerContent.mjs';
+import { LEGAL_DESCRIPTIONS } from '../src/config/legalDescriptions.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -52,9 +53,9 @@ const { getTemplate } = require(join(ROOT, '../server/src/templateRegistry'));
 const contentSrc = readFileSync(join(ROOT, 'src/config/templateContent.js'), 'utf8')
   .replace(/^import[\s\S]*?from '\.\/templates';\n/m, '')
   .replace(/^export /gm, '');
-const { templateContent, templateFacts } = (new Function(
+const { templateContent, templateFacts, templateDescription } = (new Function(
   'getTemplate', 'TEMPLATES',
-  `${contentSrc}\nreturn { templateContent, templateFacts };`,
+  `${contentSrc}\nreturn { templateContent, templateFacts, templateDescription };`,
 ))(getTemplate, TEMPLATES);
 
 const FREE_TEMPLATE_COUNT = TEMPLATES.filter((t) => !t.premium).length;
@@ -199,19 +200,19 @@ for (const { slug, title, description, summary } of [
   {
     slug: 'privacy',
     title: 'Privacy Policy',
-    description: 'How CV Optimizer collects, uses, and protects your personal data.',
+    description: LEGAL_DESCRIPTIONS.privacy,
     summary: 'What we collect when you build a resume with CV Optimizer, the providers we share it with (Supabase, Stripe, OpenAI, Vercel), and how to export or delete your data.',
   },
   {
     slug: 'terms',
     title: 'Terms of Service',
-    description: 'The terms that govern your use of CV Optimizer.',
+    description: LEGAL_DESCRIPTIONS.terms,
     summary: 'The terms that govern your use of CV Optimizer, including accounts, subscriptions, acceptable use and AI-generated content.',
   },
   {
     slug: 'refund',
     title: 'Refund &amp; Cancellation Policy',
-    description: 'Cancellation and refund terms for CV Optimizer subscriptions.',
+    description: LEGAL_DESCRIPTIONS.refund,
     summary: 'How to cancel a CV Optimizer Pro subscription and when a payment can be refunded.',
   },
 ]) {
@@ -336,7 +337,7 @@ for (const t of TEMPLATES) {
     out: [`templates/${t.id}.html`, `templates/${t.id}/index.html`],
     path: `/templates/${t.id}`,
     title: `${t.name} Résumé Template — Free ATS-Friendly Download | CV Optimizer`,
-    description: tagline,
+    description: templateDescription(t.id),
     image,
     jsonLd: [
       {

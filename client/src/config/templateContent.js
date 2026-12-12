@@ -51,6 +51,20 @@ export function templateFacts(id) {
   ];
 }
 
+/**
+ * The search-result snippet (meta description) for a template page: the
+ * tagline plus what a searcher needs to decide to click - that it is
+ * ATS-friendly, what it exports to, and whether it is free. Taglines alone
+ * run 65-100 characters, which search engines flag as too short to be useful.
+ */
+export function templateDescription(id) {
+  const t = getTemplate(id);
+  const { tagline } = templateContent(id);
+  return t.premium
+    ? `${tagline} ATS-friendly and free to preview; PDF and Word (DOCX) export with Pro.`
+    : `${tagline} Free to use, ATS-friendly, and exports to PDF and Word (DOCX).`;
+}
+
 // Questions that are true of every template, appended after the specific ones.
 const SHARED_FAQS = (name) => [
   {

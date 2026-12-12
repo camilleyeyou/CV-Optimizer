@@ -16,7 +16,7 @@ export const ATS_CHECKER_PATH = '/free-ats-resume-checker';
 export const ATS_CHECKER_TITLE = 'Free ATS Resume Checker — Score Your Resume Instantly | CV Optimizer';
 
 export const ATS_CHECKER_DESCRIPTION = 'Paste your resume and target job title to get an ATS compatibility '
-  + 'score out of 100, plus the keywords you are missing. Free, instant, no account or card required.';
+  + 'score out of 100, plus the keywords you are missing. Free, instant, no account needed.';
 
 /* Mirrors the weights in atsScoring.js (keywords 40 / formatting 25 /
    content 20 / completeness 15, when a target role is given). */

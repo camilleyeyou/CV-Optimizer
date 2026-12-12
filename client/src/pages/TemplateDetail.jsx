@@ -3,7 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useResume } from '../context/ResumeContext';
 import { TEMPLATES, getTemplate } from '../config/templates';
-import { templateContent, templateFacts, isTemplateSlug } from '../config/templateContent';
+import {
+  templateContent, templateFacts, templateDescription, isTemplateSlug,
+} from '../config/templateContent';
 import { SITE_URL } from '../config/site';
 import Seo from '../components/common/Seo';
 import NotFound from './NotFound';
@@ -106,7 +108,7 @@ const TemplateDetail = () => {
     <div className="tpl-detail">
       <Seo
         title={title}
-        description={tagline}
+        description={templateDescription(slug)}
         path={path}
         image={image}
         jsonLd={[softwareApplication, faqPage, breadcrumbs]}

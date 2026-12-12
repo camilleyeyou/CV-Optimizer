@@ -168,6 +168,27 @@ check(`sitemap lists /templates and all ${templates.length} template pages`,
     return isNoindex(readBuilt(rel ? `${rel}/index.html` : 'index.html'));
   });
   check('sitemap lists no noindex URLs', noindexListed.length === 0, noindexListed.join(', '));
+
+  // Bing Webmaster Tools flags descriptions under ~120 characters as too short
+  // to be a useful search snippet; Google cuts them off past ~160.
+  const decode = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"');
+  const badLength = listed.map((u) => {
+    const rel = u.slice(SITE.length).replace(/^\//, '');
+    const html = readBuilt(rel ? `${rel}/index.html` : 'index.html') || '';
+    const m = html.match(/name="description" content="([^"]*)"/);
+    const len = m ? decode(m[1]).length : 0;
+    return { u, len };
+  }).filter(({ len }) => len < 110 || len > 165);
+  check('every sitemap page has a 110-165 character meta description', badLength.length === 0,
+    badLength.map(({ u, len }) => `${u} (${len})`).join(', '));
+}
+
+// IndexNow proves domain ownership by fetching /<key>.txt from the site root.
+{
+  const src = fs.readFileSync(path.join(REPO, 'client/scripts/indexnow.mjs'), 'utf8');
+  const key = (src.match(/INDEXNOW_KEY = '([0-9a-f]{32})'/) || [])[1];
+  check('IndexNow key file is built and matches the key',
+    Boolean(key) && (readBuilt(`${key}.txt`) || '').trim() === key, key ? '' : 'no key in indexnow.mjs');
 }
 
 // ---- 4. rendered DOM + SPA navigation --------------------------------------

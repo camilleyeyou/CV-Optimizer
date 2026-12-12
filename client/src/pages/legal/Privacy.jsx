@@ -1,11 +1,12 @@
 import LegalLayout from './LegalLayout';
 import { LEGAL } from '../../config/legal';
+import { LEGAL_DESCRIPTIONS } from '../../config/legalDescriptions.mjs';
 
 const Privacy = () => (
   <LegalLayout
     title="Privacy Policy"
     slug="privacy"
-    description={`How ${LEGAL.productName} collects, uses, and protects your personal data.`}
+    description={LEGAL_DESCRIPTIONS.privacy}
   >
     <p>
       This Privacy Policy explains how {LEGAL.companyName} (&ldquo;{LEGAL.productName}&rdquo;,
