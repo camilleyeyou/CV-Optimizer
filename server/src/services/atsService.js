@@ -5,6 +5,11 @@ const { createClient } = require('@supabase/supabase-js');
 const { computeATSScore } = require('./atsScoring');
 const MODELS = require('../config/models');
 
+// Parsing and optimizing return a whole resume and can take 20-50s on a long
+// one. Give them one attempt that fits Vercel's 60s function limit; a retry
+// after a timeout would only be killed mid-way.
+const LONG_CALL = { timeout: 55000, maxRetries: 0 };
+
 // Lazy Supabase client — created on first use so importing this module never
 // throws when env vars are absent (e.g. unit tests that don't touch the cache).
 let _supabase = null;
@@ -22,8 +27,8 @@ class ATSService {
   constructor() {
     this.client = new OpenAI({
       apiKey: process.env.OPENAI_API_KEY || '',
-      timeout: 30000,
-      maxRetries: 2,
+      timeout: 25000,
+      maxRetries: 1, // worst case ~50s, inside Vercel's 60s function limit
     });
     this.model = MODELS.DEFAULT;
     this.premiumModel = MODELS.PREMIUM;
@@ -447,9 +452,9 @@ Rules:
         },
         { role: 'user', content: prompt },
       ],
-      max_completion_tokens: 3000,
+      max_completion_tokens: 8000,
       temperature: 0.2,
-    });
+    }, LONG_CALL);
 
     const choice = response.choices?.[0];
     if (choice?.finish_reason === 'length') {
@@ -606,9 +611,9 @@ Extract and optimize ALL information from the original resume. Fill in every fie
           content: prompt,
         },
       ],
-      max_completion_tokens: 3000,
+      max_completion_tokens: 8000,
       temperature: 0.4,
-    });
+    }, LONG_CALL);
 
     const choice = response.choices?.[0];
     if (choice?.finish_reason === 'length') {

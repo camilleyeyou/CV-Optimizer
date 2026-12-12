@@ -8,6 +8,7 @@
  *
  *   cd server && npm run smoke:ai             # uses server/.env
  *   npm run smoke:ai -- tailor parse          # only checks whose name matches
+ *   npm run smoke:ai -- --large               # long senior resume (token limits)
  *
  * Costs a few cents per full run. Exits 1 if any check fails.
  */
@@ -56,6 +57,19 @@ const RESUME = {
   ],
   education: [{ institution: 'University of Texas', degree: 'B.S.', field_of_study: 'Computer Science', end_date: '2018' }],
 };
+// --large: a long, senior resume (6 jobs x 7 bullets). Long inputs are what
+// push replies past their token limit, so run this before shipping AI changes.
+if (process.argv.includes('--large')) {
+  const verbs = ['Led', 'Designed', 'Shipped', 'Reduced', 'Automated', 'Migrated', 'Mentored'];
+  RESUME.work_experience = Array.from({ length: 6 }, (_, i) => ({
+    position: i === 0 ? 'Staff Backend Engineer' : `Senior Software Engineer ${i}`,
+    company: `Company ${i + 1}`, location: 'Austin, TX',
+    start_date: `${2023 - i * 2}-01`, end_date: i === 0 ? '' : `${2024 - i * 2}-12`, current: i === 0,
+    description: verbs.map((v, j) => `${v} a ${['payments', 'search', 'billing', 'identity', 'analytics', 'messaging', 'checkout'][j]} service in Node.js and PostgreSQL handling ${(j + 1) * 3}M daily requests, improving reliability and cutting p95 latency by ${10 + j * 5}% across ${j + 2} regions`),
+  }));
+  RESUME.skills = [...RESUME.skills, 'Go', 'Redis', 'Kafka', 'gRPC', 'Terraform', 'Kubernetes', 'Datadog', 'GraphQL', 'Python', 'CI/CD', 'OpenTelemetry', 'SQS', 'Lambda', 'ECS'];
+  RESUME.summary = `${RESUME.summary} Led platform teams of up to 8 engineers across payments, identity and data infrastructure, owning architecture, on-call and hiring.`;
+}
 // Some service methods read camelCase (resume builder state), others snake_case.
 RESUME.workExperience = RESUME.work_experience.map((e) => ({ ...e, startDate: e.start_date, endDate: e.end_date }));
 
@@ -63,10 +77,7 @@ const RESUME_TEXT = `Alex Rivera — Backend Engineer — Austin, TX — alex@ex
 SUMMARY
 ${RESUME.summary}
 EXPERIENCE
-Backend Engineer, ShopWave (Mar 2021 – Present)
-${RESUME.work_experience[0].description.map((d) => `- ${d}`).join('\n')}
-Software Engineer, DataNest (Jun 2018 – Feb 2021)
-${RESUME.work_experience[1].description.map((d) => `- ${d}`).join('\n')}
+${RESUME.work_experience.map((e) => `${e.position}, ${e.company} (${e.start_date} – ${e.end_date || 'Present'})\n${e.description.map((d) => `- ${d}`).join('\n')}`).join('\n')}
 EDUCATION
 B.S. Computer Science, University of Texas, 2018
 SKILLS
@@ -121,14 +132,9 @@ async function run() {
     console.error('OPENAI_API_KEY is not set (server/.env).');
     process.exit(1);
   }
-  for (const [label, model] of [['default', MODELS.DEFAULT], ['premium', MODELS.PREMIUM]]) {
-    if (/^sk-/.test(model)) {
-      console.error(`OPENAI_MODEL_${label.toUpperCase()} contains an API key, not a model name.`);
-      process.exit(1);
-    }
-  }
+  // A key pasted into OPENAI_MODEL_* is rejected (with a warning) by config/models.js.
 
-  const filters = process.argv.slice(2);
+  const filters = process.argv.slice(2).filter((a) => !a.startsWith('--'));
   const selected = filters.length ? CHECKS.filter(([id]) => filters.some((f) => id.includes(f))) : CHECKS;
   console.log(`Models: default=${MODELS.DEFAULT} premium=${MODELS.PREMIUM} — running ${selected.length} checks in parallel\n`);
 

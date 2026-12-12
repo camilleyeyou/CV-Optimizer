@@ -1,12 +1,17 @@
 const OpenAI = require('openai');
 const MODELS = require('../config/models');
 
+// Calls that return a whole resume (or most of one) can take 20-50s on a long
+// resume. Give them one attempt that fits Vercel's 60s function limit; a
+// retry after a timeout would only be killed mid-way.
+const LONG_CALL = { timeout: 55000, maxRetries: 0 };
+
 class OpenAIService {
   constructor() {
     this.client = new OpenAI({
       apiKey: process.env.OPENAI_API_KEY || '',
-      timeout: 30000, // 30s timeout
-      maxRetries: 2,
+      timeout: 25000,
+      maxRetries: 1, // worst case ~50s, inside Vercel's 60s function limit
     });
     this.model = MODELS.DEFAULT;
     this.premiumModel = MODELS.PREMIUM;
@@ -174,7 +179,9 @@ class OpenAIService {
     }));
 
     const response = await this.client.chat.completions.create({
-      model: this.premiumModel,
+      // The default model: the premium one took 45-52s on a long resume, too
+      // close to Vercel's 60s limit; this one took ~23s.
+      model: this.model,
       response_format: { type: 'json_object' },
       messages: [
         {
@@ -227,12 +234,7 @@ Rules:
       // before/after for each change: 2000 tokens cut it off mid-JSON.
       max_completion_tokens: 8000,
       temperature: 0.4,
-    }, {
-      // One long attempt that fits inside the 60s Vercel function, rather
-      // than the client default (30s x 3 attempts) that cannot.
-      timeout: 55000,
-      maxRetries: 0,
-    });
+    }, LONG_CALL);
 
     const content = this._getResponse(response);
     const parsed = this._safeJsonParse(content, null);
@@ -281,9 +283,9 @@ Rules:
       // Needs headroom: 6-8 questions with placeholders is a large JSON object.
       // Too small a budget truncates the response into invalid JSON (a 500 in
       // production where the model is more verbose than a terse local one).
-      max_completion_tokens: 2500,
+      max_completion_tokens: 4000,
       temperature: 0.5,
-    });
+    }, LONG_CALL);
 
     const content = this._getResponse(response);
     const parsed = this._safeJsonParse(content, null);
@@ -342,9 +344,9 @@ Rules:
 - Skills should include both what the candidate mentioned and relevant ones from the job`,
         },
       ],
-      max_completion_tokens: 2000,
+      max_completion_tokens: 6000,
       temperature: 0.5,
-    });
+    }, LONG_CALL);
 
     const content = this._getResponse(response);
     const parsed = this._safeJsonParse(content, null);
@@ -395,9 +397,9 @@ Mix of types: 3 behavioral, 3 technical, 2 situational. Tailor to the specific j
       ],
       // 8 questions with tips is a large JSON array — headroom prevents
       // truncation that would otherwise yield an empty question set.
-      max_completion_tokens: 2500,
+      max_completion_tokens: 4000,
       temperature: 0.6,
-    });
+    }, LONG_CALL);
 
     const content = this._getResponse(response);
     // json_object returns an object; accept {questions:[...]}, a bare array, or
@@ -556,9 +558,9 @@ Return JSON:
 }`,
         },
       ],
-      max_completion_tokens: 2000,
+      max_completion_tokens: 8000,
       temperature: 0.3,
-    });
+    }, LONG_CALL);
 
     const content = this._getResponse(response);
     const parsed = this._safeJsonParse(content, null);
