@@ -34,8 +34,19 @@ class OpenAIService {
 
   _getResponse(response) {
     const choice = response.choices?.[0];
+    // A reply cut off at max_completion_tokens is unparseable JSON. Say so,
+    // with the token counts, instead of a vague "failed to parse" later.
+    // (Reasoning models spend part of the budget on hidden reasoning tokens.)
+    if (choice?.finish_reason === 'length') {
+      const u = response.usage || {};
+      const reasoning = u.completion_tokens_details?.reasoning_tokens;
+      throw new Error(
+        `AI response cut off at token limit (model ${response.model}, completion ${u.completion_tokens}` +
+          `${reasoning != null ? `, reasoning ${reasoning}` : ''})`
+      );
+    }
     if (!choice?.message?.content) {
-      throw new Error('Empty response from AI');
+      throw new Error(`Empty response from AI (finish_reason ${choice?.finish_reason})`);
     }
     return choice.message.content.trim();
   }
@@ -212,8 +223,15 @@ Rules:
 - For skills, show added/removed skills in before/after`,
         },
       ],
-      max_completion_tokens: 2000,
+      // Tailor returns the rewritten summary, skills and every bullet, plus a
+      // before/after for each change: 2000 tokens cut it off mid-JSON.
+      max_completion_tokens: 8000,
       temperature: 0.4,
+    }, {
+      // One long attempt that fits inside the 60s Vercel function, rather
+      // than the client default (30s x 3 attempts) that cannot.
+      timeout: 55000,
+      maxRetries: 0,
     });
 
     const content = this._getResponse(response);

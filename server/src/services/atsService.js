@@ -452,6 +452,9 @@ Rules:
     });
 
     const choice = response.choices?.[0];
+    if (choice?.finish_reason === 'length') {
+      throw new Error(`AI response cut off at token limit (completion ${response.usage?.completion_tokens})`);
+    }
     if (!choice?.message?.content) {
       throw new Error('Empty response from AI');
     }
@@ -608,6 +611,9 @@ Extract and optimize ALL information from the original resume. Fill in every fie
     });
 
     const choice = response.choices?.[0];
+    if (choice?.finish_reason === 'length') {
+      throw new Error(`AI response cut off at token limit (completion ${response.usage?.completion_tokens})`);
+    }
     if (!choice?.message?.content) {
       throw new Error('Empty response from AI');
     }

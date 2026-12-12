@@ -7,7 +7,8 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "test": "jest",
-    "fonts:check": "node src/fonts/fetch-fonts.js --check"
+    "fonts:check": "node src/fonts/fetch-fonts.js --check",
+    "smoke:ai": "node scripts/smoke-ai.js"
   },
   "jest": {
     "testEnvironment": "node",
