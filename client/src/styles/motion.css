@@ -240,6 +240,13 @@
 
 .search-expand-input::-webkit-search-cancel-button { display: none; }
 
+/* The pill itself shows focus, so the field inside it draws no second ring. */
+.search-expand-input:focus,
+.search-expand-input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
 .search-expand-clear {
   display: inline-flex;
   flex-shrink: 0;
