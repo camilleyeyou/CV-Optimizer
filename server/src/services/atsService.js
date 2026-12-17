@@ -3,6 +3,7 @@ const pdfParse = require('pdf-parse');
 const crypto = require('crypto');
 const { createClient } = require('@supabase/supabase-js');
 const { computeATSScore } = require('./atsScoring');
+const { resumeDataToText } = require('./resumeText');
 const MODELS = require('../config/models');
 
 // Parsing and optimizing return a whole resume and can take 20-50s on a long
@@ -307,15 +308,21 @@ ${String(resumeText || '').slice(0, 6000)}`,
   /**
    * Inline quick score (Builder widget). Score and keywords are deterministic
    * (from the engine); tips are derived deterministically from the breakdown.
-   * No model call — fully reproducible. Shape kept as {score, tips,
+   * The only model call is the cached keyword list for the job description,
+   * so the same resume and job always score the same. Shape kept as {score, tips,
    * missing_keywords} for the existing widget.
    */
   async quickScore(resumeData, jobTitle, jobDescription) {
     const resumeText = this._resumeDataToText(resumeData);
+    // Same keyword list as the ATS checker and the tailor step (cached per job
+    // description), so the score here, the score after tailoring and the full
+    // check all agree. Falls back to the built-in extractor when null.
+    const providedKeywords = jobDescription ? await this.extractKeywordsLLM(jobDescription) : null;
     const breakdown = computeATSScore({
       resumeText,
       structured: resumeData,
       jobDescription: jobDescription || '',
+      providedKeywords,
     });
 
     return {
@@ -347,29 +354,7 @@ ${String(resumeText || '').slice(0, 6000)}`,
   }
 
   _resumeDataToText(data) {
-    const parts = [];
-    const p = data.personal_info || {};
-    if (p.first_name || p.last_name) parts.push(`${p.first_name || ''} ${p.last_name || ''}`.trim());
-    if (p.job_title) parts.push(p.job_title);
-    if (data.summary) parts.push(`Summary: ${data.summary}`);
-    if (data.work_experience?.length) {
-      parts.push('Experience:');
-      for (const exp of data.work_experience) {
-        parts.push(`${exp.position || ''} at ${exp.company || ''}`);
-        const desc = Array.isArray(exp.description) ? exp.description : [];
-        desc.forEach((d) => parts.push(`- ${d}`));
-      }
-    }
-    if (data.education?.length) {
-      parts.push('Education:');
-      for (const edu of data.education) {
-        parts.push(`${edu.degree || ''} ${edu.field_of_study || ''} - ${edu.institution || ''}`);
-      }
-    }
-    if (data.skills?.length) {
-      parts.push(`Skills: ${data.skills.join(', ')}`);
-    }
-    return parts.join('\n');
+    return resumeDataToText(data);
   }
 
   async parseResumeToJSON(resumeText, source = 'resume') {

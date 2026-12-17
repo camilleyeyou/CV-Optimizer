@@ -1,5 +1,7 @@
 const OpenAI = require('openai');
 const MODELS = require('../config/models');
+const tailorService = require('./tailorService');
+const atsService = require('./atsService');
 
 // Calls that return a whole resume (or most of one) can take 20-50s on a long
 // resume. Give them one attempt that fits Vercel's 60s function limit; a
@@ -171,75 +173,20 @@ class OpenAIService {
     return this._safeJsonParse(content, { technical: [], soft: [] });
   }
 
+  // Tailoring lives in tailorService: it scores first with the real engine,
+  // tells the model exactly which keywords and bullets lose points, then
+  // re-scores the result. Kept here so the controller's call is unchanged.
   async tailorResume(resume, jobDescription) {
-    const workExp = (resume.work_experience || resume.workExperience || []).map((e) => ({
-      position: e.position,
-      company: e.company,
-      description: Array.isArray(e.description) ? e.description : [],
-    }));
-
-    const response = await this.client.chat.completions.create({
-      // The default model: the premium one took 45-52s on a long resume, too
-      // close to Vercel's 60s limit; this one took ~23s.
-      model: this.model,
-      response_format: { type: 'json_object' },
-      messages: [
-        {
-          role: 'system',
-          content:
-            'You are an ATS optimization expert. Tailor resumes to match job descriptions by incorporating relevant keywords and improving content. Always respond with valid JSON.',
-        },
-        {
-          role: 'user',
-          content: `Tailor this resume to better match the job description. Return the MODIFIED content alongside a list of changes you made.
-
-Resume Summary: ${resume.summary || 'None'}
-Skills: ${JSON.stringify(resume.skills || [])}
-Experience: ${JSON.stringify(workExp)}
-
-Job Description:
-${jobDescription}
-
-Return JSON with this EXACT structure:
-{
-  "score": <0-100 ATS match score after changes>,
-  "tailored_summary": "the improved summary text",
-  "tailored_skills": ["skill1", "skill2", ...],
-  "tailored_experience": [
-    {
-      "index": 0,
-      "description": ["improved bullet 1", "improved bullet 2", ...]
-    }
-  ],
-  "changes": [
-    {
-      "id": "change_1",
-      "section": "summary|skills|experience",
-      "label": "short human-readable label of what changed",
-      "before": "original text or value",
-      "after": "new text or value"
-    }
-  ]
-}
-
-Rules:
-- Keep the same number of experience entries (use index to map back)
-- Only modify content that improves ATS match — don't change for no reason
-- Each change must have a clear before/after so the user can review it
-- For experience changes, set label to "Job title at Company — bullet changes"
-- For skills, show added/removed skills in before/after`,
-        },
-      ],
-      // Tailor returns the rewritten summary, skills and every bullet, plus a
-      // before/after for each change: 2000 tokens cut it off mid-JSON.
-      max_completion_tokens: 8000,
-      temperature: 0.4,
-    }, LONG_CALL);
-
-    const content = this._getResponse(response);
-    const parsed = this._safeJsonParse(content, null);
-    if (!parsed) throw new Error('Failed to parse AI response');
-    return parsed;
+    return tailorService.tailorResume(
+      {
+        client: this.client,
+        getKeywords: (jd) => atsService.extractKeywordsLLM(jd),
+        primaryModel: MODELS.TAILOR,
+        fallbackModel: this.model,
+      },
+      resume,
+      jobDescription
+    );
   }
 
   async generateQuestions(jobDescription) {

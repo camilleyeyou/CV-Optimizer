@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { Wand2, Loader, X, Check, RotateCcw, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
+import { Wand2, Loader, X, Check, RotateCcw, ChevronDown, ChevronUp, Sparkles, Plus } from 'lucide-react';
 import { tailorResume } from '../../services/api';
 import { useResume } from '../../context/ResumeContext';
 import toast from 'react-hot-toast';
@@ -18,6 +18,8 @@ const TailorModal = ({ open, onClose, initialJobDescription = '' }) => {
   const [loading, setLoading] = useState(false);
   const [accepted, setAccepted] = useState({});
   const [expandedChange, setExpandedChange] = useState(null);
+  // Missing keywords the user says are true for them, added to skills on apply.
+  const [extraKeywords, setExtraKeywords] = useState({});
 
   const runTailor = useCallback(async (jd) => {
     const text = (jd || '').trim();
@@ -29,6 +31,7 @@ const TailorModal = ({ open, onClose, initialJobDescription = '' }) => {
     setLoading(true);
     setResult(null);
     setAccepted({});
+    setExtraKeywords({});
     try {
       const data = await tailorResume(resumeData, text);
       setResult(data);
@@ -73,13 +76,18 @@ const TailorModal = ({ open, onClose, initialJobDescription = '' }) => {
     setAccepted({});
   };
 
+  const toggleExtra = (keyword) => {
+    setExtraKeywords((prev) => ({ ...prev, [keyword]: !prev[keyword] }));
+  };
+
   const applyChanges = () => {
     if (!result) return;
 
     const acceptedIds = new Set(Object.keys(accepted).filter((k) => accepted[k]));
     const changes = (result.changes || []).filter((c) => acceptedIds.has(c.id));
+    const extras = Object.keys(extraKeywords).filter((k) => extraKeywords[k]);
 
-    if (changes.length === 0) {
+    if (changes.length === 0 && extras.length === 0) {
       toast.error('Select at least one change to apply');
       return;
     }
@@ -92,19 +100,19 @@ const TailorModal = ({ open, onClose, initialJobDescription = '' }) => {
     changes.forEach((c) => {
       if (c.section === 'summary') hasSummary = true;
       if (c.section === 'skills') hasSkills = true;
-      if (c.section === 'experience') {
-        // Find which experience index this change references
-        const tailoredExp = result.tailored_experience || [];
-        tailoredExp.forEach((te) => expIndexes.add(te.index));
-      }
+      // Each experience change names its own job, so switching one job's
+      // change off really leaves that job as it was.
+      if (c.section === 'experience' && Number.isInteger(c.index)) expIndexes.add(c.index);
     });
 
     if (hasSummary && result.tailored_summary) {
       updates.summary = result.tailored_summary;
     }
 
-    if (hasSkills && result.tailored_skills) {
-      updates.skills = result.tailored_skills;
+    if ((hasSkills && result.tailored_skills) || extras.length) {
+      const base = hasSkills && result.tailored_skills ? result.tailored_skills : (resumeData.skills || []);
+      const have = new Set(base.map((s) => String(s).toLowerCase()));
+      updates.skills = [...base, ...extras.filter((k) => !have.has(k.toLowerCase()))];
     }
 
     if (expIndexes.size > 0 && result.tailored_experience) {
@@ -122,13 +130,25 @@ const TailorModal = ({ open, onClose, initialJobDescription = '' }) => {
 
     if (Object.keys(updates).length > 0) {
       updateResume(updates);
-      toast.success(`Applied ${changes.length} change${changes.length > 1 ? 's' : ''}`);
+      const n = changes.length + extras.length;
+      const allTaken = changes.length === (result.changes || []).length && extras.length === 0;
+      toast.success(
+        allTaken && typeof result.score_before === 'number'
+          ? `Applied ${n} change${n > 1 ? 's' : ''}. Your ATS score is now ${result.score}.`
+          : `Applied ${n} change${n > 1 ? 's' : ''}. Check your score again to see the new number.`
+      );
       onClose();
     }
   };
 
   const acceptedCount = Object.values(accepted).filter(Boolean).length;
+  const extraCount = Object.values(extraKeywords).filter(Boolean).length;
+  const applyCount = acceptedCount + extraCount;
   const totalChanges = result?.changes?.length || 0;
+  const hasBefore = typeof result?.score_before === 'number';
+  const gain = hasBefore ? result.score - result.score_before : 0;
+  const stillMissing = result?.still_missing || [];
+  const scoreBand = (v) => (v >= 80 ? 'high' : v >= 60 ? 'mid' : 'low');
 
   if (!open) return null;
 
@@ -170,31 +190,40 @@ const TailorModal = ({ open, onClose, initialJobDescription = '' }) => {
         {loading && (
           <div className="tailor-loading">
             <Loader size={32} className="spin" />
-            <p>Analyzing job description and tailoring your resume...</p>
+            <p>Reading the job, matching your resume to it and checking the real score. This can take up to a minute.</p>
           </div>
         )}
 
         {result && !loading && (
           <div className="tailor-results">
-            <div className="tailor-score-bar">
+            <div className="tailor-score-bar" data-band={scoreBand(result.score)}>
               <div className="tailor-score-info">
-                <span className="tailor-score-label">ATS Match Score</span>
-                <span
-                  className="tailor-score-value"
-                  style={{ color: result.score >= 80 ? 'var(--success-fg)' : result.score >= 60 ? 'var(--warning-fg)' : 'var(--error-fg)' }}
-                >
+                <span className="tailor-score-label">
+                  {hasBefore ? 'ATS score with all changes' : 'ATS Match Score'}
+                </span>
+                <span className="tailor-score-value">
+                  {hasBefore && (
+                    <span className="tailor-score-before">{result.score_before} → </span>
+                  )}
                   {result.score}/100
+                  {hasBefore && gain > 0 && <span className="tailor-score-gain">+{gain}</span>}
                 </span>
               </div>
-              <div className="tailor-score-track">
-                <div
-                  className="tailor-score-fill"
-                  style={{
-                    width: `${result.score}%`,
-                    background: result.score >= 80 ? 'var(--success-fg)' : result.score >= 60 ? 'var(--warning-fg)' : 'var(--error-fg)',
-                  }}
-                />
+              <div
+                className="tailor-score-track"
+                role="img"
+                aria-label={hasBefore ? `Score goes from ${result.score_before} to ${result.score} out of 100` : `Score ${result.score} out of 100`}
+              >
+                {hasBefore && (
+                  <div className="tailor-score-fill tailor-score-fill-before" style={{ width: `${result.score_before}%` }} />
+                )}
+                <div className="tailor-score-fill" style={{ width: `${result.score}%` }} />
               </div>
+              {hasBefore && (
+                <p className="tailor-score-note">
+                  Checked with the same rules as your ATS score, not an AI guess.
+                </p>
+              )}
             </div>
 
             <div className="tailor-changes-header">
@@ -221,6 +250,9 @@ const TailorModal = ({ open, onClose, initialJobDescription = '' }) => {
                       <span className="tailor-change-section">{change.section}</span>
                       <span className="tailor-change-label">{change.label}</span>
                     </div>
+                    {change.points > 0 && (
+                      <span className="tailor-change-points" title="Points this change adds to your score">+{change.points}</span>
+                    )}
                     {expandedChange === change.id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                   </div>
 
@@ -238,14 +270,43 @@ const TailorModal = ({ open, onClose, initialJobDescription = '' }) => {
                   )}
                 </div>
               ))}
+
+              {totalChanges === 0 && (
+                <p className="tailor-empty">Your resume already covers what this job asks for that it can show. Nothing to change.</p>
+              )}
+
+              {stillMissing.length > 0 && (
+                <div className="tailor-missing">
+                  <p className="tailor-missing-title">Not added: your resume doesn't show these yet</p>
+                  <p className="tailor-missing-hint">
+                    Tap one to add it to your skills only if it's true for you.
+                    {result.points_per_keyword > 0 && ` Each adds about ${Math.round(result.points_per_keyword)} point${Math.round(result.points_per_keyword) === 1 ? '' : 's'}.`}
+                  </p>
+                  <div className="tailor-missing-list">
+                    {stillMissing.map(({ keyword, reason }) => (
+                      <button
+                        key={keyword}
+                        type="button"
+                        className={`tailor-missing-chip ${extraKeywords[keyword] ? 'on' : ''}`}
+                        aria-pressed={!!extraKeywords[keyword]}
+                        title={reason || undefined}
+                        onClick={() => toggleExtra(keyword)}
+                      >
+                        {extraKeywords[keyword] ? <Check size={12} aria-hidden="true" /> : <Plus size={12} aria-hidden="true" />}
+                        {keyword}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="tailor-footer">
-              <button className="btn btn-ghost" onClick={() => { setResult(null); setAccepted({}); }}>
+              <button className="btn btn-ghost" onClick={() => { setResult(null); setAccepted({}); setExtraKeywords({}); }}>
                 <RotateCcw size={14} /> Start Over
               </button>
-              <button className="btn btn-primary" onClick={applyChanges} disabled={acceptedCount === 0}>
-                <Check size={14} /> Apply {acceptedCount} Change{acceptedCount !== 1 ? 's' : ''}
+              <button className="btn btn-primary" onClick={applyChanges} disabled={applyCount === 0}>
+                <Check size={14} /> Apply {applyCount} Change{applyCount !== 1 ? 's' : ''}
               </button>
             </div>
           </div>

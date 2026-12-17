@@ -19,8 +19,14 @@ function pick(envName, fallback) {
   return fallback;
 }
 
+const DEFAULT = pick('OPENAI_MODEL_DEFAULT', DEFAULTS.DEFAULT);
+const PREMIUM = pick('OPENAI_MODEL_PREMIUM', DEFAULTS.PREMIUM);
+
 module.exports = {
-  DEFAULT: pick('OPENAI_MODEL_DEFAULT', DEFAULTS.DEFAULT),
-  PREMIUM: pick('OPENAI_MODEL_PREMIUM', DEFAULTS.PREMIUM),
+  DEFAULT,
+  PREMIUM,
+  // Tailoring decides how good the user's resume gets, so it runs on the
+  // stronger model; it falls back to DEFAULT if that one is too slow.
+  TAILOR: pick('OPENAI_MODEL_TAILOR', PREMIUM),
   looksLikeModelName,
 };

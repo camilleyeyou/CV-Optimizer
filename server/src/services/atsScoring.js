@@ -112,17 +112,45 @@ function tokenize(text) {
     .filter(Boolean);
 }
 
+// Multi-word aliases ("machine learning", "node js", "ci cd"), longest first.
+const PHRASE_ALIASES = Object.keys(ALIASES)
+  .filter((k) => k.includes(' '))
+  .map((k) => k.split(' '))
+  .sort((a, b) => b.length - a.length);
+
+/**
+ * Tokens with aliases applied the same way for resume text and keywords.
+ * Before this, the resume side aliased word by word while a keyword was
+ * aliased only as a whole phrase, so "AI engineer", "REST APIs" or "machine
+ * learning" could never match, even when the resume said exactly that.
+ */
+function normalizedTokens(text) {
+  const toks = tokenize(text)
+    .map((t) => t.replace(/^[.\-]+|[.\-]+$/g, ''))
+    .filter(Boolean);
+  const out = [];
+  for (let i = 0; i < toks.length; i++) {
+    const hit = PHRASE_ALIASES.find((ph) => ph.every((w, j) => toks[i + j] === w));
+    if (hit) {
+      out.push(ALIASES[hit.join(' ')]);
+      i += hit.length - 1;
+    } else {
+      out.push(applyAlias(toks[i]));
+    }
+  }
+  return out;
+}
+
 /** Build a normalized, stemmed, space-joined string for phrase matching. */
 function stemmedString(text) {
-  return tokenize(text)
-    .map((t) => stem(applyAlias(t)))
+  return normalizedTokens(text)
+    .map((t) => stem(t))
     .join(' ');
 }
 
 /** Does a (possibly multi-word) keyword appear in the stemmed resume string? */
 function keywordPresent(resumeStemmed, keyword) {
-  const kw = applyAlias(keyword);
-  const stemmedKw = kw.split(/\s+/).map((t) => stem(t)).join(' ');
+  const stemmedKw = stemmedString(applyAlias(keyword));
   if (!stemmedKw) return false;
   const padded = ` ${resumeStemmed} `;
   return padded.includes(` ${stemmedKw} `) || padded.includes(` ${stemmedKw}`);
@@ -191,6 +219,26 @@ function extractJDKeywords(jobDescription, max = 20) {
   return chosen;
 }
 
+// Bullet checks, shared by the scorer and by tailoring (which is told which
+// bullets lose points so it can fix exactly those).
+function startsWithActionVerb(bullet) {
+  const firstTok = tokenize(bullet)[0] || '';
+  return ACTION_VERBS.has(stem(applyAlias(firstTok))) || ACTION_VERBS.has(applyAlias(firstTok));
+}
+
+function isQuantified(bullet) {
+  return /(\d+\s?%|\$\s?\d|\d[\d,.]*\s*(k|m|million|users|customers|hours|x|percent)|\b\d{2,}\b)/i.test(bullet);
+}
+
+function hasFirstPerson(text) {
+  return new RegExp(FIRST_PERSON.source, 'i').test(String(text || ''));
+}
+
+function weakPhrasesIn(text) {
+  const l = lower(text);
+  return WEAK_PHRASES.filter((p) => l.includes(p));
+}
+
 // ---------------------------------------------------------------------------
 // Resume feature extraction
 // ---------------------------------------------------------------------------
@@ -232,14 +280,9 @@ function extractFeatures(resumeText, structured = {}) {
       .filter((l) => l.length > 12 && /[a-z]/i.test(l));
   }
 
-  const bulletsStartingWithVerb = bullets.filter((b) => {
-    const first = stem(applyAlias(tokenize(b)[0] || ''));
-    return ACTION_VERBS.has(first) || ACTION_VERBS.has(applyAlias(tokenize(b)[0] || ''));
-  }).length;
+  const bulletsStartingWithVerb = bullets.filter(startsWithActionVerb).length;
 
-  const quantifiedBullets = bullets.filter((b) =>
-    /(\d+\s?%|\$\s?\d|\d[\d,.]*\s*(k|m|million|users|customers|hours|x|percent)|\b\d{2,}\b)/i.test(b)
-  ).length;
+  const quantifiedBullets = bullets.filter(isQuantified).length;
 
   const firstPersonCount = (text.match(FIRST_PERSON) || []).length;
   const weakPhraseCount = WEAK_PHRASES.reduce(
@@ -349,6 +392,26 @@ function scoreCompleteness(f) {
 // ---------------------------------------------------------------------------
 
 /**
+ * "ml" and "machine learning" are one keyword, not two. Keeps the job's own
+ * wording (not the internal alias such as "machinelearning") so the words
+ * shown to the user, and handed to tailoring, read naturally. Matching
+ * normalizes both sides, so the wording does not change the result.
+ */
+function dedupeKeywords(list) {
+  const seen = new Set();
+  const out = [];
+  for (const k of list) {
+    const word = lower(k).trim();
+    const key = stemmedString(word);
+    if (word && key && !seen.has(key)) {
+      seen.add(key);
+      out.push(word);
+    }
+  }
+  return out;
+}
+
+/**
  * @param {object} args
  * @param {string} args.resumeText        Plain text of the resume.
  * @param {object} [args.structured]      Structured resume data (optional, improves accuracy).
@@ -361,7 +424,7 @@ function computeATSScore({ resumeText, structured = {}, jobDescription = '', pro
 
   const keywords = jobDescription
     ? (providedKeywords && providedKeywords.length
-        ? providedKeywords.map(applyAlias)
+        ? dedupeKeywords(providedKeywords)
         : extractJDKeywords(jobDescription))
     : [];
 
@@ -402,6 +465,12 @@ module.exports = {
   computeATSScore,
   extractJDKeywords,
   extractFeatures,
+  ACTION_VERBS: [...ACTION_VERBS],
+  WEAK_PHRASES: [...WEAK_PHRASES],
+  startsWithActionVerb,
+  isQuantified,
+  hasFirstPerson,
+  weakPhrasesIn,
   // exported for unit tests
   _internal: { stem, applyAlias, keywordPresent, stemmedString },
 };

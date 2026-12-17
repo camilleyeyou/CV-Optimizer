@@ -113,3 +113,18 @@ describe('atsService._quickTips', () => {
     expect(t1).toEqual(t2);
   });
 });
+
+describe('keyword matching treats the resume and the keyword the same way', () => {
+  const { computeATSScore: score } = require('../src/services/atsScoring');
+  test('phrases with short forms in them match when the resume uses them', () => {
+    const r = score({
+      resumeText: 'Built Node.js REST APIs and AI agents with machine learning. Used React.',
+      jobDescription: 'x',
+      providedKeywords: ['rest apis', 'node.js', 'react', 'ai agents', 'machine learning', 'ml', 'kubernetes'],
+    });
+    expect(r.keyword_match.missing).toEqual(['kubernetes']);
+    // "ml" and "machine learning" count once.
+    expect(r.keyword_match.found).toContain('machine learning');
+    expect(r.keyword_match.found).not.toContain('ml');
+  });
+});
