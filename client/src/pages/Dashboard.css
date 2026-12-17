@@ -191,7 +191,7 @@
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   color: var(--text-secondary);
-  background: var(--surface-overlay);
+  background: var(--surface-inset);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-full);
 }

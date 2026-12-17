@@ -1,10 +1,11 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { ResumeProvider } from './context/ResumeContext';
 import Header from './components/common/Header';
 import Footer from './components/common/Footer';
+import AppSidebar, { usesAppShell } from './components/common/AppSidebar';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import PrivateRoute from './components/common/PrivateRoute';
 import PublicRoute from './components/common/PublicRoute';
@@ -68,6 +69,19 @@ const PageFallback = () => (
   </div>
 );
 
+/** Main column, with the sidebar beside it on signed-in pages. */
+const AppBody = ({ children }) => {
+  const { isAuthenticated } = useAuth();
+  const { pathname } = useLocation();
+  const shell = usesAppShell(pathname, isAuthenticated);
+  return (
+    <div className={`app-body ${shell ? 'has-sidebar' : ''}`}>
+      {shell && <AppSidebar compact={pathname.startsWith('/builder')} />}
+      {children}
+    </div>
+  );
+};
+
 function App() {
   return (
     <>
@@ -81,6 +95,7 @@ function App() {
                     nav instead of tabbing through it on each navigation. */}
                 <a href="#main" className="skip-link">Skip to content</a>
                 <Header />
+                <AppBody>
                 <main className="main-content" id="main" tabIndex={-1}>
                   <Suspense fallback={<PageFallback />}>
                   <Routes>
@@ -129,6 +144,7 @@ function App() {
                   </Routes>
                   </Suspense>
                 </main>
+                </AppBody>
                 <Footer />
               </div>
               <Toaster

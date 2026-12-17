@@ -60,7 +60,7 @@
   border-radius: var(--radius-full);
   background: var(--accent-bg);
   color: var(--accent-fg);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--border-default);
 }
 
 .tpl-detail-tagline {
@@ -239,7 +239,7 @@
 }
 
 .tpl-detail-related a:hover img {
-  border-color: rgba(255, 255, 255, 0.25);
+  border-color: var(--border-strong);
   transform: translateY(-2px);
 }
 

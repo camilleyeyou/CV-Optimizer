@@ -2,7 +2,7 @@
 .tailor-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
+  background: var(--surface-scrim);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   z-index: 300;
@@ -13,7 +13,7 @@
 }
 
 .tailor-modal {
-  background: rgba(10, 10, 12, 0.95);
+  background: var(--surface-overlay);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-xl);
@@ -32,7 +32,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 1rem 1.25rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--border-default);
   flex-shrink: 0;
 }
 
@@ -57,7 +57,7 @@
 
 .tailor-close:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--surface-inset);
 }
 
 /* Input section */
@@ -84,7 +84,7 @@
   font-size: var(--text-sm);
   resize: vertical;
   min-height: 140px;
-  background: rgba(10, 10, 12, 0.5);
+  background: var(--surface-input);
   color: var(--text-primary);
   transition: border-color var(--duration-fast) var(--ease-standard);
 }
@@ -96,7 +96,7 @@
 .tailor-textarea:focus {
   outline: none;
   border-color: var(--accent-fg);
-  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.15);
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
 }
 
 .tailor-submit-btn {
@@ -130,7 +130,7 @@
 /* Score bar */
 .tailor-score-bar {
   padding: 1rem 1.25rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--border-default);
   flex-shrink: 0;
 }
 
@@ -154,7 +154,7 @@
 
 .tailor-score-track {
   height: 6px;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--surface-inset);
   border-radius: var(--radius-full);
   overflow: hidden;
 }
@@ -171,7 +171,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem 1.25rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--border-default);
   flex-shrink: 0;
 }
 
@@ -202,8 +202,8 @@
 }
 
 .tailor-change.accepted {
-  border-color: rgba(34, 197, 94, 0.3);
-  background: rgba(34, 197, 94, 0.03);
+  border-color: var(--success-border);
+  background: var(--success-bg);
 }
 
 .tailor-change.rejected {
@@ -220,15 +220,15 @@
 }
 
 .tailor-change-top:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--surface-hover);
 }
 
 .tailor-change-toggle {
   width: 20px;
   height: 20px;
   border-radius: var(--radius-md);
-  border: 2px solid rgba(255, 255, 255, 0.2);
-  background: rgba(10, 10, 12, 0.5);
+  border: 2px solid var(--border-strong);
+  background: var(--surface-input);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -284,13 +284,13 @@
 }
 
 .tailor-diff-before {
-  background: rgba(239, 68, 68, 0.08);
-  border-left: 3px solid #ef4444;
+  background: var(--error-bg);
+  border-left: 3px solid var(--err-500);
 }
 
 .tailor-diff-after {
-  background: rgba(34, 197, 94, 0.08);
-  border-left: 3px solid #22c55e;
+  background: var(--success-bg);
+  border-left: 3px solid var(--ok-500);
 }
 
 .tailor-diff-tag {
@@ -315,7 +315,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 1rem 1.25rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid var(--border-default);
   flex-shrink: 0;
 }
 

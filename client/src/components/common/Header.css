@@ -10,8 +10,8 @@
   top: 0;
   z-index: var(--z-header);
   height: var(--header-height);
-  border-bottom: 1px solid var(--border-subtle);
-  background: rgba(8, 9, 12, 0.72);
+  border-bottom: 1px solid var(--border-default);
+  background: var(--surface-header);
   backdrop-filter: blur(12px) saturate(160%);
   -webkit-backdrop-filter: blur(12px) saturate(160%);
 }
@@ -435,7 +435,7 @@ img.user-avatar {
   /* Must sit under the drawer, not over it — --z-overlay is the modal backdrop
      tier and would bury the drawer it is meant to dim. */
   z-index: calc(var(--z-drawer) - 1);
-  background: rgba(4, 5, 7, 0.6);
+  background: var(--surface-scrim);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
   animation: fadeIn var(--duration-fast) var(--ease-standard);
@@ -443,4 +443,12 @@ img.user-avatar {
 
 @media (min-width: 1101px) {
   .mobile-overlay { display: none; }
+}
+
+/* --- With the app sidebar (signed in, wide screens) ---------------------- */
+/* The sidebar carries the navigation, so the bar keeps only the logo and the
+   user menu, and runs full width so the logo lines up with the sidebar. */
+@media (min-width: 1101px) {
+  .header.is-app .header-inner { max-width: none; }
+  .header.is-app .header-nav-desktop { display: none; }
 }

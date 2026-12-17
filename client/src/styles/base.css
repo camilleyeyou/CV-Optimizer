@@ -76,7 +76,7 @@ a {
   transition: var(--transition-colors);
 }
 
-a:hover { color: var(--a-200); }
+a:hover { color: var(--accent-solid-hover); }
 
 /* Inline links inside prose keep an underline — colour alone is not a
    sufficient affordance (WCAG 1.4.1). Navigation lists are excluded: there the
@@ -115,7 +115,7 @@ input, textarea, select {
   font-family: inherit;
   font-size: inherit;
   letter-spacing: inherit;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 /* iOS zooms whenever a focused field is under 16px. */
@@ -129,15 +129,14 @@ input, textarea, select {
 
 input[type='date']::-webkit-calendar-picker-indicator,
 input[type='datetime-local']::-webkit-calendar-picker-indicator {
-  filter: invert(0.75);
   cursor: pointer;
 }
 
 ::placeholder { color: var(--text-disabled); opacity: 1; }
 
 ::selection {
-  background: var(--accent-solid);
-  color: var(--n-0);
+  background: var(--a-100);
+  color: var(--text-primary);
 }
 
 /* --- Media --------------------------------------------------------------- */
@@ -164,17 +163,17 @@ svg { flex-shrink: 0; }
 ::-webkit-scrollbar-track { background: transparent; }
 
 ::-webkit-scrollbar-thumb {
-  background-color: var(--n-600);
+  background-color: var(--n-200);
   border-radius: var(--radius-full);
   border: 3px solid transparent;
   background-clip: content-box;
 }
 
-::-webkit-scrollbar-thumb:hover { background-color: var(--n-500); }
+::-webkit-scrollbar-thumb:hover { background-color: var(--n-300); }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--n-600) transparent;
+  scrollbar-color: var(--n-200) transparent;
 }
 
 /* --- App shell ----------------------------------------------------------- */
@@ -186,8 +185,16 @@ svg { flex-shrink: 0; }
   min-height: 100dvh;
 }
 
+.app-body {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
 .main-content {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
 }

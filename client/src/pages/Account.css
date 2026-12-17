@@ -33,7 +33,7 @@
 }
 
 .account-danger {
-  border-color: rgba(239, 68, 68, 0.3);
+  border-color: var(--error-border);
 }
 
 .account-danger h2 {

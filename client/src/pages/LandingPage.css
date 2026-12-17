@@ -78,7 +78,7 @@
 .lp-pill:hover {
   color: var(--text-primary);
   border-color: var(--border-strong);
-  background: var(--surface-overlay);
+  background: var(--surface-inset);
 }
 
 @media (pointer: coarse) {
@@ -580,7 +580,7 @@
   padding: var(--section-y) var(--gutter);
   border-top: 1px solid var(--border-subtle);
   background:
-    radial-gradient(ellipse 60% 100% at 50% 100%, rgba(91, 91, 214, 0.14) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 100% at 50% 100%, rgba(5, 150, 105, 0.14) 0%, transparent 70%),
     var(--surface-base);
 }
 

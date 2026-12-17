@@ -64,7 +64,7 @@
   justify-content: center;
   font-size: 0.7rem;
   font-weight: 700;
-  background: rgba(10, 10, 12, 0.5);
+  background: var(--surface-input);
   border: 2px solid var(--border-default);
   transition: all var(--duration-base) var(--ease-standard);
 }
@@ -73,7 +73,7 @@
   background: var(--accent-fg);
   border-color: var(--accent-fg);
   color: white;
-  box-shadow: 0 0 0 4px rgba(129, 140, 248, 0.15);
+  box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.15);
 }
 
 .ai-progress-step.done .progress-dot {
@@ -162,16 +162,16 @@
   border-radius: var(--radius-lg);
   padding: 1rem;
   transition: all var(--duration-base) var(--ease-standard);
-  background: rgba(10, 10, 12, 0.4);
+  background: var(--surface-input);
 }
 
 .ai-question:hover {
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: var(--border-strong);
 }
 
 .ai-question.answered {
-  border-color: rgba(16, 185, 129, 0.25);
-  background: rgba(16, 185, 129, 0.05);
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
 }
 
 .ai-question-label {
@@ -262,7 +262,7 @@
 }
 
 .ai-resume-preview {
-  background: rgba(10, 10, 12, 0.4);
+  background: var(--surface-input);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   padding: 1.25rem;
@@ -299,7 +299,7 @@
 
 .preview-stats span {
   padding: 0.2rem 0.5rem;
-  background: rgba(10, 10, 12, 0.5);
+  background: var(--surface-input);
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-default);
 }

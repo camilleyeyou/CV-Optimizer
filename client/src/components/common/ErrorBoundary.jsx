@@ -43,7 +43,7 @@ class ErrorBoundary extends Component {
               alignItems: 'center',
               gap: '0.5rem',
               padding: '0.5rem 1rem',
-              backgroundColor: '#2563eb',
+              backgroundColor: '#059669',
               color: '#fff',
               border: 'none',
               borderRadius: '0.5rem',

@@ -24,7 +24,7 @@
 body {
   background-image: radial-gradient(
     ellipse 80% 50% at 50% -10%,
-    rgba(91, 91, 214, 0.13) 0%,
+    rgba(5, 150, 105, 0.06) 0%,
     transparent 62%
   );
   background-repeat: no-repeat;
@@ -41,7 +41,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: var(--gutter);
-  background: rgba(4, 5, 7, 0.72);
+  background: var(--surface-scrim);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
 }

@@ -40,13 +40,13 @@ const Logo = ({ size = 22, variant = 'mark', className, title }) => {
         {title && <title>{title}</title>}
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#818cf8" />
-            <stop offset="1" stopColor="#c084fc" />
+            <stop offset="0" stopColor="#10b981" />
+            <stop offset="1" stopColor="#047857" />
           </linearGradient>
         </defs>
         <rect width="32" height="32" rx="7" fill={`url(#${id})`} />
         <g transform="translate(4.48 4.48) scale(0.72)">
-          <path fill="#0a0b0f" fillRule="evenodd" d={MARK_PATH} />
+          <path fill="#ffffff" fillRule="evenodd" d={MARK_PATH} />
         </g>
       </svg>
     );

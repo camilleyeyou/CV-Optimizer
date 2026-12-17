@@ -40,7 +40,7 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--n-600);
+  background: var(--n-200);
 }
 
 .hpv-chrome-title {
@@ -72,7 +72,7 @@
   inset-inline: 0;
   bottom: 0;
   height: 22%;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, #ffffff 88%);
+  background: linear-gradient(180deg, var(--surface-hover) 0%, #ffffff 88%);
   pointer-events: none;
 }
 

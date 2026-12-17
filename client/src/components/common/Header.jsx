@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { getCredits } from '../../services/api';
+import useCredits from '../../hooks/useCredits';
+import { usesAppShell } from './AppSidebar';
 import { Menu, X, LogOut, User, ChevronDown, LayoutDashboard, FileSearch, Sparkles, PenTool, Layout, Mail, Zap, Briefcase, MessageSquare, BarChart3, Settings, Send } from 'lucide-react';
 import Avatar from './Avatar';
 import Logo from './Logo';
@@ -39,17 +40,13 @@ const Header = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [credits, setCredits] = useState(null);
 
   const closeDropdown = useCallback(() => setDropdownOpen(false), []);
   const closeMobile = useCallback(() => setMobileOpen(false), []);
   const closeTools = useCallback(() => setToolsOpen(false), []);
 
-  // Fetch credits
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    getCredits().then(setCredits).catch(() => {});
-  }, [isAuthenticated, location.pathname]);
+  const credits = useCredits(isAuthenticated, location.pathname);
+  const appShell = usesAppShell(location.pathname, isAuthenticated);
 
   // Close mobile nav on route change
   useEffect(() => {
@@ -119,7 +116,7 @@ const Header = () => {
 
   return (
     <>
-      <header className="header">
+      <header className={`header ${appShell ? 'is-app' : ''}`}>
         <div className="header-inner">
           <Link to={isAuthenticated ? '/dashboard' : '/'} className="header-logo">
             <Logo size={24} />

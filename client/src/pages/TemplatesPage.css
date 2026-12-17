@@ -52,21 +52,21 @@
 }
 
 .template-card:hover {
-  border-color: rgba(255, 255, 255, 0.25);
-  box-shadow: 0 8px 32px rgba(129, 140, 248, 0.12);
+  border-color: var(--border-strong);
+  box-shadow: 0 8px 32px rgba(5, 150, 105, 0.12);
   transform: translateY(-2px);
 }
 
 .template-card.is-selected {
   border-color: var(--accent-fg);
-  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.2);
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.2);
 }
 
 /* Template Preview */
 .template-preview {
   position: relative;
   padding: var(--space-3) var(--space-3) 0;
-  background: linear-gradient(135deg, rgba(24, 24, 27, 0.5), rgba(10, 10, 12, 0.5));
+  background: var(--surface-inset);
   border-top: 3px solid transparent;
 }
 
@@ -75,12 +75,12 @@
   border: 1px solid rgba(0, 0, 0, 0.08);
   border-bottom: none;
   border-radius: var(--radius-md) var(--radius-md) 0 0;
-  box-shadow: 0 -1px 12px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 -1px 12px rgba(15, 23, 42, 0.08);
 }
 
 .template-mock {
   padding: var(--space-3);
-  background: rgba(24, 24, 27, 0.6);
+  background: var(--surface-raised);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-xs);
 }
@@ -100,7 +100,7 @@
 
 .mock-line {
   height: 4px;
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--surface-inset);
   border-radius: 2px;
   margin-bottom: 4px;
 }
@@ -174,12 +174,12 @@
   align-items: center;
   gap: 6px;
   padding: 8px 16px;
-  background: #fafafa;
-  color: #09090b;
+  background: var(--accent-solid);
+  color: var(--on-accent);
   font-size: var(--text-sm);
   font-weight: 600;
   border-radius: var(--radius-full);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.133);
 }
 
 .template-card.is-creating {
@@ -228,7 +228,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.25rem;
-  background: rgba(8, 8, 10, 0.6);
+  background: rgba(248, 250, 252, 0.82);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   border-radius: var(--radius-xl);
@@ -250,7 +250,7 @@
 }
 
 .template-crown {
-  color: #c084fc;
+  color: var(--warn-500);
   margin-left: 4px;
   vertical-align: middle;
 }
@@ -362,7 +362,7 @@ a.template-preview {
   padding: 4px 9px;
   border-radius: var(--radius-full);
   background: rgba(8, 8, 10, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--border-default);
   inset: auto var(--space-4) auto auto;
   backdrop-filter: none;
 }
