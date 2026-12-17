@@ -1,20 +1,27 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { Wand2, Loader, X, Check, RotateCcw, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 import { tailorResume } from '../../services/api';
 import { useResume } from '../../context/ResumeContext';
 import toast from 'react-hot-toast';
 import './TailorModal.css';
 
-const TailorModal = ({ open, onClose }) => {
-  const { resumeData, updateField, updateResume } = useResume();
+/**
+ * `initialJobDescription` lets the ATS score hand over the job it just scored
+ * against: the dialog opens with that description filled in and starts
+ * tailoring straight away, so the user goes from "here is what's missing" to
+ * "here are the changes" in one click.
+ */
+const TailorModal = ({ open, onClose, initialJobDescription = '' }) => {
+  const { resumeData, updateResume } = useResume();
   const [jobDescription, setJobDescription] = useState('');
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [accepted, setAccepted] = useState({});
   const [expandedChange, setExpandedChange] = useState(null);
 
-  const handleTailor = useCallback(async () => {
-    if (!jobDescription.trim() || jobDescription.trim().length < 10) {
+  const runTailor = useCallback(async (jd) => {
+    const text = (jd || '').trim();
+    if (text.length < 10) {
       toast.error('Paste a job description (at least 10 characters)');
       return;
     }
@@ -23,7 +30,7 @@ const TailorModal = ({ open, onClose }) => {
     setResult(null);
     setAccepted({});
     try {
-      const data = await tailorResume(resumeData, jobDescription.trim());
+      const data = await tailorResume(resumeData, text);
       setResult(data);
       // Auto-accept all changes by default
       const initial = {};
@@ -34,7 +41,23 @@ const TailorModal = ({ open, onClose }) => {
     } finally {
       setLoading(false);
     }
-  }, [resumeData, jobDescription]);
+  }, [resumeData]);
+
+  const handleTailor = useCallback(() => runTailor(jobDescription), [runTailor, jobDescription]);
+
+  // When the dialog opens with a job description handed over, fill it in and
+  // tailor right away. Opened from the toolbar it keeps whatever was there.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (open && !wasOpen.current) {
+      const jd = (initialJobDescription || '').trim();
+      if (jd) {
+        setJobDescription(jd);
+        if (jd.length >= 10) runTailor(jd);
+      }
+    }
+    wasOpen.current = open;
+  }, [open, initialJobDescription, runTailor]);
 
   const toggleChange = (id) => {
     setAccepted((prev) => ({ ...prev, [id]: !prev[id] }));

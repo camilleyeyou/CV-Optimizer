@@ -232,3 +232,112 @@
   .bd-tools,
   .bd-exports { flex: 0 1 auto; }
 }
+
+/* ATS score card at the top of the edit pane. Its styles were dropped in the
+   builder redesign, which left the score, the missing keywords and the tips
+   rendering as unstyled HTML. Rebuilt on the current tokens. */
+.ats-widget {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-accent);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  margin-bottom: var(--space-4);
+}
+.ats-widget-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  color: var(--text-secondary);
+}
+.ats-widget-header:hover { background: var(--surface-hover); }
+.ats-widget-header:focus-visible { outline: none; box-shadow: var(--focus-ring-inset); }
+.ats-widget-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+.ats-widget-title svg { color: var(--accent-fg); }
+.ats-widget-badge {
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-bold);
+  color: var(--text-inverse);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  line-height: 1.4;
+}
+.ats-widget-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+.ats-widget-btn { width: 100%; justify-content: center; }
+.ats-widget-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+.ats-widget-score-ring { position: relative; width: 80px; height: 80px; }
+.ats-widget-score-ring circle:first-child { stroke: var(--border-subtle); }
+.ats-widget-score-num {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+}
+.ats-widget-section, .ats-widget-tailor { width: 100%; }
+.ats-widget-section h4 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+.ats-widget-tags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.ats-widget-tag {
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-medium);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+}
+.ats-widget-tag.missing {
+  background: var(--error-bg);
+  border: 1px solid var(--error-border);
+  color: var(--error-fg);
+}
+.ats-widget-tailor-hint {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-2xs);
+  line-height: var(--leading-snug);
+  color: var(--text-tertiary);
+  text-align: center;
+}
+.ats-widget-tips { list-style: none; margin: 0; padding: 0; }
+.ats-widget-tips li {
+  padding: 2px 0;
+  font-size: var(--text-xs);
+  line-height: var(--leading-body);
+  color: var(--text-secondary);
+}
+.ats-widget-tips li::before { content: '\2192\00a0'; color: var(--accent-fg); font-weight: var(--weight-semibold); }

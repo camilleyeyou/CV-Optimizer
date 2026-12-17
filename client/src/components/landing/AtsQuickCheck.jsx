@@ -123,7 +123,7 @@ const AtsQuickCheck = () => {
           )}
 
           <Link to="/register" className="btn btn-accent btn-block">
-            Fix these with AI <ArrowRight size={15} aria-hidden="true" />
+            Tailor my CV to this job <ArrowRight size={15} aria-hidden="true" />
           </Link>
         </div>
       )}

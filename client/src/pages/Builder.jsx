@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   Download, Check, Loader, Eye, Edit3, PanelRightClose, PanelRightOpen,
@@ -67,6 +67,9 @@ const Builder = () => {
   const [previewCollapsed, setPreviewCollapsed] = useState(false);
   const [mobileView, setMobileView] = useState('edit'); // 'edit' | 'preview'
   const [tailorOpen, setTailorOpen] = useState(false);
+  // Job description handed over by the ATS score's "Tailor my CV to this job".
+  const [tailorJob, setTailorJob] = useState('');
+  const openTailor = useCallback((jd = '') => { setTailorJob(jd); setTailorOpen(true); }, []);
   const [translateOpen, setTranslateOpen] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
   const [loadError, setLoadError] = useState(false);
@@ -231,7 +234,7 @@ const Builder = () => {
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={() => setTailorOpen(true)}
+              onClick={() => openTailor('')}
               data-tour="builder-tailor"
             >
               <Wand2 size={14} aria-hidden="true" />
@@ -297,7 +300,7 @@ const Builder = () => {
         <div className="bd-pane bd-pane-edit" data-tour="builder-form">
           <div className="bd-pane-inner">
             <div data-tour="builder-ats">
-              <ATSScoreWidget />
+              <ATSScoreWidget onTailor={openTailor} />
             </div>
             <ResumeForm />
           </div>
@@ -323,7 +326,7 @@ const Builder = () => {
         )}
       </div>
 
-      <TailorModal open={tailorOpen} onClose={() => setTailorOpen(false)} />
+      <TailorModal open={tailorOpen} onClose={() => setTailorOpen(false)} initialJobDescription={tailorJob} />
       <TranslateModal open={translateOpen} onClose={() => setTranslateOpen(false)} />
       <TemplateSwitcher open={templateOpen} onClose={() => setTemplateOpen(false)} />
       <Spotlight tour={tours.builder} />

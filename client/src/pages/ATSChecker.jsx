@@ -344,10 +344,11 @@ const ATSChecker = () => {
             {/* Optimize CTA */}
             <div className="ats-cta">
               <div>
-                <h3 className="ats-cta-title">Have AI close the gaps</h3>
+                <h3 className="ats-cta-title">Tailor your CV to this job</h3>
                 <p className="ats-cta-desc">
-                  Rewrites your bullets to carry the missing keywords and opens the
-                  result in the builder as a new resume. The original is untouched.
+                  Rewrites your summary, skills and bullets to match this job and
+                  opens the result in the builder as a new resume. Your original
+                  file is untouched.
                 </p>
               </div>
               <button
@@ -358,7 +359,7 @@ const ATSChecker = () => {
                 data-loading={optimizing || undefined}
               >
                 <Sparkles size={15} aria-hidden="true" />
-                {optimizing ? 'Rewriting…' : 'Optimise with AI'}
+                {optimizing ? 'Tailoring…' : 'Tailor my CV to this job'}
               </button>
             </div>
 
