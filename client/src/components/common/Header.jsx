@@ -5,6 +5,7 @@ import useCredits from '../../hooks/useCredits';
 import { usesAppShell } from './AppSidebar';
 import { Menu, X, LogOut, User, ChevronDown, LayoutDashboard, FileSearch, Sparkles, PenTool, Layout, Mail, Zap, Briefcase, MessageSquare, BarChart3, Settings, Send } from 'lucide-react';
 import Avatar from './Avatar';
+import { useOriginAware } from '../../hooks/useMotion';
 import Logo from './Logo';
 import './Header.css';
 
@@ -36,6 +37,12 @@ const Header = () => {
   const [toolsOpen, setToolsOpen] = useState(false);
   const dropdownRef = useRef(null);
   const toolsRef = useRef(null);
+  const toolsTriggerRef = useRef(null);
+  const toolsMenuRef = useRef(null);
+  const userTriggerRef = useRef(null);
+  const userMenuRef = useRef(null);
+  useOriginAware(toolsMenuRef, toolsTriggerRef, toolsOpen);
+  useOriginAware(userMenuRef, userTriggerRef, dropdownOpen);
   const { user, firstName, avatarUrl, signOut, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -136,6 +143,7 @@ const Header = () => {
                 <div className="nav-menu" ref={toolsRef}>
                   <button
                     type="button"
+                    ref={toolsTriggerRef}
                     className={`nav-link nav-menu-trigger ${toolsActive ? 'active' : ''}`}
                     onClick={() => setToolsOpen((o) => !o)}
                     aria-expanded={toolsOpen}
@@ -146,7 +154,7 @@ const Header = () => {
                   </button>
 
                   {toolsOpen && (
-                    <div className="nav-dropdown" role="menu" aria-label="Tools">
+                    <div className="nav-dropdown menu-pop" ref={toolsMenuRef} role="menu" aria-label="Tools">
                       {TOOL_LINKS.map(({ to, label, icon: Icon }) => (
                         <Link
                           key={to}
@@ -166,6 +174,7 @@ const Header = () => {
               {/* Desktop user dropdown */}
               <div className="header-user" ref={dropdownRef}>
                 <button
+                  ref={userTriggerRef}
                   className="user-trigger"
                   onClick={() => setDropdownOpen(!dropdownOpen)}
                   aria-expanded={dropdownOpen}
@@ -178,7 +187,7 @@ const Header = () => {
                 </button>
 
                 {dropdownOpen && (
-                  <div className="user-dropdown" role="menu" aria-label="User menu">
+                  <div className="user-dropdown menu-pop" ref={userMenuRef} role="menu" aria-label="User menu">
                     <div className="dropdown-header">
                       <span className="dropdown-name">{displayName}</span>
                       <span className="dropdown-email">{user?.email}</span>

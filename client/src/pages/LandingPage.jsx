@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Target, PenTool, Briefcase, MessageSquare, Mail, Globe, Check, ArrowRight,
@@ -16,6 +16,7 @@ import { startCheckout } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import HeroProductVisual from '../components/landing/HeroProductVisual';
 import AtsQuickCheck from '../components/landing/AtsQuickCheck';
+import { useMagnetic } from '../hooks/useMotion';
 import { INTERVALS, FREE_PLAN, PRO_PLAN, DEFAULT_INTERVAL } from '../config/pricing';
 import './LandingPage.css';
 
@@ -85,6 +86,10 @@ const TOOLS = TOOL_COPY.map((tool, i) => ({ ...tool, icon: TOOL_ICONS[i] ?? Spar
 const QUARTERLY = INTERVALS.find((i) => i.id === 'quarterly') ?? INTERVALS[0];
 
 const LandingPage = () => {
+  const heroCtaRef = useRef(null);
+  const footCtaRef = useRef(null);
+  useMagnetic(heroCtaRef);
+  useMagnetic(footCtaRef);
   const [checkoutPlan, setCheckoutPlan] = useState(null);
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
@@ -138,7 +143,7 @@ const LandingPage = () => {
             </p>
 
             <div className="lp-hero-actions">
-              <Link to="/register" className="btn btn-primary btn-xl">
+              <Link to="/register" className="btn btn-primary btn-xl" ref={heroCtaRef}>
                 Start building — free <ArrowRight size={17} aria-hidden="true" />
               </Link>
               <a href="#ats-checker" className="btn btn-secondary btn-xl">
@@ -377,7 +382,7 @@ const LandingPage = () => {
             Build it, score it, and send it in the same afternoon.
           </p>
           <div className="lp-hero-actions">
-            <Link to="/register" className="btn btn-primary btn-xl">
+            <Link to="/register" className="btn btn-primary btn-xl" ref={footCtaRef}>
               Create your free account <ArrowRight size={17} aria-hidden="true" />
             </Link>
             <Link to="/templates" className="btn btn-secondary btn-xl">

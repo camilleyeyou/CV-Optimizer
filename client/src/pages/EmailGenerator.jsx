@@ -211,7 +211,7 @@ const EmailGenerator = () => {
 
           {result && !loading && (
             <>
-              <div className="em-toolbar">
+              <div className="em-toolbar handoff-in">
                 <button type="button" className="btn btn-ghost btn-sm" onClick={handleGenerate}>
                   <RefreshCw size={14} aria-hidden="true" /> Write another
                 </button>
@@ -225,7 +225,7 @@ const EmailGenerator = () => {
                 </div>
               </div>
 
-              <div className="paper em-paper">
+              <div className="paper em-paper handoff-in" style={{ '--i': 1 }}>
                 <p className="em-subject">
                   <span className="em-subject-label">Subject</span>
                   <span className="em-subject-text">{result.subject}</span>

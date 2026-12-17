@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Seo from '../components/common/Seo';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Download, Trash2, Loader, ShieldAlert, Sparkles, Settings, ArrowRight,
+  Download, Trash2, ShieldAlert, Sparkles, Settings, ArrowRight,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
@@ -194,8 +194,8 @@ const Account = () => {
               Download a copy of everything we hold about you — your profile, resumes,
               job applications, and ATS scores — as a JSON file.
             </p>
-            <button className="btn btn-secondary" onClick={handleExport} disabled={exporting}>
-              {exporting ? <><Loader size={16} className="spin" /> Preparing…</> : <><Download size={16} /> Download my data</>}
+            <button className="btn btn-secondary" onClick={handleExport} data-loading={exporting || undefined} disabled={exporting}>
+              {exporting ? <>Preparing…</> : <><Download size={16} /> Download my data</>}
             </button>
           </div>
 
@@ -220,9 +220,10 @@ const Account = () => {
             <button
               className="btn btn-danger-solid"
               onClick={handleDelete}
+              data-loading={deleting || undefined}
               disabled={confirmText !== 'DELETE' || deleting}
             >
-              {deleting ? <><Loader size={16} className="spin" /> Deleting…</> : <><Trash2 size={16} /> Delete my account</>}
+              {deleting ? <>Deleting…</> : <><Trash2 size={16} /> Delete my account</>}
             </button>
           </div>
         </section>

@@ -7,6 +7,7 @@ import {
 import toast from 'react-hot-toast';
 import { useResume } from '../context/ResumeContext';
 import { usePlan } from '../hooks/usePlan';
+import { useGlidePill } from '../hooks/useMotion';
 import ResumeForm from '../components/builder/ResumeForm';
 import ResumePreview from '../components/builder/ResumePreview';
 import ATSScoreWidget from '../components/builder/ATSScoreWidget';
@@ -66,6 +67,8 @@ const Builder = () => {
   const { isPro, loading: planLoading } = usePlan();
   const [previewCollapsed, setPreviewCollapsed] = useState(false);
   const [mobileView, setMobileView] = useState('edit'); // 'edit' | 'preview'
+  const viewPillRef = useRef(null);
+  useGlidePill(viewPillRef, mobileView);
   const [tailorOpen, setTailorOpen] = useState(false);
   // Job description handed over by the ATS score's "Tailor my CV to this job".
   const [tailorJob, setTailorJob] = useState('');
@@ -212,7 +215,7 @@ const Builder = () => {
         <div className="bd-bar-actions">
           {/* Edit / preview switch — phone only, where the panes cannot sit
               side by side. */}
-          <div className="segmented bd-switch" role="tablist" aria-label="Builder view">
+          <div className="segmented bd-switch" ref={viewPillRef} role="tablist" aria-label="Builder view">
             <button
               type="button"
               role="tab"

@@ -1,8 +1,9 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Check, Minus, ArrowRight, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Seo from '../components/common/Seo';
+import { useGlidePill, useMagnetic } from '../hooks/useMotion';
 import { startCheckout, getBillingPlans } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { SITE_URL } from '../config/site';
@@ -35,6 +36,10 @@ const Pricing = () => {
   const [interval, setInterval] = useState(DEFAULT_INTERVAL);
   const [available, setAvailable] = useState(null);
   const [pending, setPending] = useState(false);
+  const pillRef = useRef(null);
+  const ctaRef = useRef(null);
+  useGlidePill(pillRef, interval);
+  useMagnetic(ctaRef);
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
@@ -136,7 +141,7 @@ const Pricing = () => {
             when the check resolves and shift the whole page; and the rates are
             worth reading even before checkout is open. */}
         {intervals.length > 1 && (
-          <div className="segmented pr-toggle" role="tablist" aria-label="Billing period">
+          <div className="segmented pr-toggle" ref={pillRef} role="tablist" aria-label="Billing period">
             {intervals.map((i) => (
               <button
                 key={i.id}
@@ -273,7 +278,7 @@ const Pricing = () => {
       <section className="pr-cta">
         <h2 className="display-3">Start free, upgrade when it pays for itself</h2>
         <div className="pr-cta-actions">
-          <Link to="/register" className="btn btn-primary btn-xl">
+          <Link to="/register" className="btn btn-primary btn-xl" ref={ctaRef}>
             Create a free account <ArrowRight size={17} aria-hidden="true" />
           </Link>
           <Link to="/templates" className="btn btn-secondary btn-xl">Browse templates</Link>

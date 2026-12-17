@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { BarChart3, Loader, AlertTriangle, CheckCircle, ChevronDown, ChevronUp, Wand2 } from 'lucide-react';
+import { BarChart3, AlertTriangle, CheckCircle, ChevronDown, ChevronUp, Wand2 } from 'lucide-react';
 import { quickATSScore } from '../../services/api';
 import { useResume } from '../../context/ResumeContext';
 import { useAuth } from '../../context/AuthContext';
@@ -175,10 +175,11 @@ const ATSScoreWidget = ({ onTailor }) => {
               type="button"
               className={`btn ${result ? 'btn-secondary' : 'btn-primary'} btn-sm ats-widget-btn`}
               onClick={handleScore}
+              data-loading={loading || undefined}
               disabled={loading}
             >
               {loading
-                ? <><Loader size={12} className="spin" aria-hidden="true" /> Scoring...</>
+                ? <>Scoring...</>
                 : <><BarChart3 size={12} aria-hidden="true" /> {result ? 'Score again' : 'Check score'}</>}
             </button>
           </div>

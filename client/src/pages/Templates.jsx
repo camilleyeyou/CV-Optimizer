@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useResume } from '../context/ResumeContext';
@@ -7,6 +7,8 @@ import { TEMPLATES } from '../config/templates';
 import { templateContent } from '../config/templateContent';
 import { SITE_URL } from '../config/site';
 import Seo from '../components/common/Seo';
+import ExpandingSearch from '../components/ui/ExpandingSearch';
+import { useVelocityTilt } from '../hooks/useMotion';
 import { ArrowRight, Lock, Crown } from 'lucide-react';
 import toast from 'react-hot-toast';
 import './TemplatesPage.css';
@@ -23,8 +25,16 @@ const DESCRIPTION = 'Browse 21 professional résumé templates, each ATS-friendl
  * all 21. Signed-in visitors start building straight from a card; everyone else
  * is sent to signup with the template preselected.
  */
+/** A card that leans with the pointer's movement; see useVelocityTilt. */
+const TiltCard = ({ className, children }) => {
+  const ref = useRef(null);
+  useVelocityTilt(ref);
+  return <article ref={ref} className={className}>{children}</article>;
+};
+
 const Templates = () => {
   const [creatingId, setCreatingId] = useState(null);
+  const [query, setQuery] = useState('');
   const [plan, setPlan] = useState('free');
   const { isAuthenticated } = useAuth();
   const { createResume } = useResume();
@@ -80,6 +90,15 @@ const Templates = () => {
     },
   };
 
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return TEMPLATES;
+    return TEMPLATES.filter((t) => {
+      const { tagline } = templateContent(t.id);
+      return `${t.name} ${t.id} ${tagline || ''}`.toLowerCase().includes(q);
+    });
+  }, [query]);
+
   return (
     <div className="templates-page">
       <Seo title={TITLE} description={DESCRIPTION} path="/templates" jsonLd={jsonLd} />
@@ -94,13 +113,33 @@ const Templates = () => {
           </p>
         </div>
 
+        <div className="templates-toolbar">
+          <ExpandingSearch
+            value={query}
+            onChange={setQuery}
+            label="Search templates"
+            placeholder="Search by name or style"
+          />
+          <p className="templates-count" aria-live="polite">
+            {query.trim()
+              ? `${shown.length} of ${TEMPLATES.length} templates`
+              : `${TEMPLATES.length} templates`}
+          </p>
+        </div>
+
+        {shown.length === 0 && (
+          <p className="templates-empty">
+            No template matches “{query.trim()}”. Try a word such as sidebar, serif or modern.
+          </p>
+        )}
+
         <div className="templates-grid animate-stagger">
-          {TEMPLATES.map((template) => {
+          {shown.map((template) => {
             const locked = paywallEnabled && template.premium && !isPremiumUser;
             const isCreating = creatingId === template.id;
             const { tagline } = templateContent(template.id);
             return (
-              <article key={template.id} className={`template-card ${locked ? 'is-locked' : ''}`}>
+              <TiltCard key={template.id} className={`template-card ${locked ? 'is-locked' : ''}`}>
                 {/* Whole card links to the template's own page: that is the
                     crawlable path to all 21, and the page users land on from
                     search. The button below is the direct action. */}
@@ -135,13 +174,12 @@ const Templates = () => {
                     className="btn btn-primary btn-sm template-use-btn"
                     onClick={() => handleUse(template)}
                     disabled={!!creatingId}
+                    data-loading={isCreating || undefined}
                   >
-                    {isCreating
-                      ? <span className="spinner" />
-                      : <>Use this template <ArrowRight size={14} /></>}
+                    Use this template <ArrowRight size={14} />
                   </button>
                 </div>
-              </article>
+              </TiltCard>
             );
           })}
         </div>

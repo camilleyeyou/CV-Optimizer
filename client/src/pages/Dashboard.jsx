@@ -12,6 +12,8 @@ import Spotlight from '../components/onboarding/Spotlight';
 import { tours } from '../components/onboarding/tourSteps';
 import TemplateThumbnail from '../components/builder/TemplateThumbnail';
 import Modal from '../components/ui/Modal';
+import HoldToConfirmButton from '../components/ui/HoldToConfirmButton';
+import { useOriginAware } from '../hooks/useMotion';
 import './Dashboard.css';
 
 // Injected at build time from template-registry.json (see vite.config.js) so a
@@ -42,6 +44,11 @@ const Dashboard = () => {
   const [billing, setBilling] = useState(null); // { plan, credits, max_credits }
   const [billingBusy, setBillingBusy] = useState(false);
   const menuRef = useRef(null);
+  const dbMenuRef = useRef(null);
+  const openTriggerRef = useRef(null);
+  // Set when the skeleton has been on screen, so the real cards settle in
+  // where it stood (skeleton handoff) instead of popping in.
+  const sawSkeleton = useRef(false);
   const importInputRef = useRef(null);
   // The delete dialog is opened from a menu item that unmounts as it opens, so
   // there is nothing left to hand focus back to. Keep the card's own trigger.
@@ -83,6 +90,8 @@ const Dashboard = () => {
 
   // Close card menu on click outside or Escape
   const closeMenu = useCallback(() => setMenuOpen(null), []);
+  openTriggerRef.current = menuOpen ? triggerRefs.current[menuOpen] : null;
+  useOriginAware(dbMenuRef, openTriggerRef, menuOpen);
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -327,7 +336,7 @@ const Dashboard = () => {
 
       {/* ---------------------------------------------------- content --- */}
       {loading ? (
-        <ul className="db-grid" aria-busy="true">
+        <ul className="db-grid" aria-busy="true" ref={() => { sawSkeleton.current = true; }}>
           {[1, 2, 3].map((i) => (
             <li key={i} className="db-card db-card-loading">
               <div className="skeleton db-card-shot" />
@@ -366,13 +375,17 @@ const Dashboard = () => {
         </div>
       ) : (
         <ul className="db-grid">
-          {resumes.map((resume) => {
+          {resumes.map((resume, index) => {
             const title = getResumeTitle(resume);
             const completeness = getCompleteness(resume);
             const open = menuOpen === resume.id;
 
             return (
-              <li key={resume.id} className="db-card">
+              <li
+                key={resume.id}
+                className={`db-card ${sawSkeleton.current ? 'handoff-in' : ''}`}
+                style={sawSkeleton.current ? { '--i': Math.min(index, 8) } : undefined}
+              >
                 <div className="db-card-shot">
                   <div className="db-paper">
                     <TemplateThumbnail templateId={resume.template} data={resume} height={172} />
@@ -422,7 +435,7 @@ const Dashboard = () => {
                   </button>
 
                   {open && (
-                    <div className="db-menu" role="menu" aria-label={`Actions for ${title}`}>
+                    <div className="db-menu menu-pop" ref={dbMenuRef} role="menu" aria-label={`Actions for ${title}`}>
                       <button
                         type="button"
                         className="db-menu-item"
@@ -493,15 +506,13 @@ const Dashboard = () => {
             >
               Keep it
             </button>
-            <button
-              type="button"
-              className="btn btn-danger-solid"
-              onClick={handleDeleteConfirm}
-              data-loading={deleting || undefined}
-              disabled={deleting}
+            <HoldToConfirmButton
+              onConfirm={handleDeleteConfirm}
+              loading={deleting}
+              hint="Press and hold to delete this resume"
             >
-              <Trash2 size={14} aria-hidden="true" /> Delete resume
-            </button>
+              <Trash2 size={14} aria-hidden="true" /> Hold to delete
+            </HoldToConfirmButton>
           </>
         }
       />

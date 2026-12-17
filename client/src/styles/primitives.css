@@ -321,7 +321,6 @@ a.btn-ghost:hover { color: var(--text-primary); }
 
 /* Loading — keeps the label's width so the button never resizes mid-request */
 .btn[data-loading='true'] {
-  color: transparent;
   pointer-events: none;
 }
 

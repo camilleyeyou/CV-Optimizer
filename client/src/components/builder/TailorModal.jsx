@@ -210,11 +210,13 @@ const TailorModal = ({ open, onClose, initialJobDescription = '' }) => {
                 <div key={change.id} className={`tailor-change ${accepted[change.id] ? 'accepted' : 'rejected'}`}>
                   <div className="tailor-change-top" onClick={() => setExpandedChange(expandedChange === change.id ? null : change.id)}>
                     <button
-                      className={`tailor-change-toggle ${accepted[change.id] ? 'on' : ''}`}
+                      type="button"
+                      role="switch"
+                      className="switch tailor-change-switch"
+                      aria-checked={!!accepted[change.id]}
+                      aria-label={`Apply this change: ${change.label}`}
                       onClick={(e) => { e.stopPropagation(); toggleChange(change.id); }}
-                    >
-                      {accepted[change.id] ? <Check size={12} /> : null}
-                    </button>
+                    />
                     <div className="tailor-change-info">
                       <span className="tailor-change-section">{change.section}</span>
                       <span className="tailor-change-label">{change.label}</span>

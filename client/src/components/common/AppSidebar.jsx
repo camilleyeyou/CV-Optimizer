@@ -109,7 +109,8 @@ const AppSidebar = ({ compact = false }) => {
                 <i style={{ width: `${pct}%` }} />
               </div>
               {credits.plan === 'free' && (
-                <Link to="/pricing" className="btn btn-primary btn-sm app-sidebar-upgrade">
+                <Link to="/pricing" className="btn btn-primary btn-sm btn-liquid app-sidebar-upgrade">
+                  <span className="liquid-fill" aria-hidden="true" />
                   Upgrade
                 </Link>
               )}

@@ -141,8 +141,8 @@ const TemplateDetail = () => {
             )}
 
             <div className="tpl-detail-actions">
-              <button type="button" className="btn btn-primary btn-lg" onClick={handleUse} disabled={creating}>
-                {creating ? <span className="spinner" /> : <>Use this template <ArrowRight size={16} /></>}
+              <button type="button" className="btn btn-primary btn-lg" onClick={handleUse} data-loading={creating || undefined} disabled={creating}>
+                Use this template <ArrowRight size={16} />
               </button>
               <Link to="/templates" className="btn btn-secondary btn-lg">Browse all {TEMPLATES.length}</Link>
             </div>
@@ -217,8 +217,8 @@ const TemplateDetail = () => {
             Fill it in with AI help, check your ATS score, and export to PDF or DOCX.
             Free to start — no credit card required.
           </p>
-          <button type="button" className="btn btn-primary btn-lg" onClick={handleUse} disabled={creating}>
-            {creating ? <span className="spinner" /> : <>Use this template <ArrowRight size={16} /></>}
+          <button type="button" className="btn btn-primary btn-lg" onClick={handleUse} data-loading={creating || undefined} disabled={creating}>
+            Use this template <ArrowRight size={16} />
           </button>
         </section>
       </div>

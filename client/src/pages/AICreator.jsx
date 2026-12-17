@@ -165,10 +165,11 @@ We're hiring a Customer Success Manager to onboard new clients, build lasting re
                 type="button"
                 className="btn btn-primary btn-lg btn-block"
                 onClick={handleAnalyzeJob}
+                data-loading={loading || undefined}
                 disabled={loading || !jobDescription.trim()}
               >
                 {loading ? (
-                  <><Loader size={16} className="spin" aria-hidden="true" /> Analyzing job...</>
+                  <>Analyzing job...</>
                 ) : (
                   <><Sparkles size={16} aria-hidden="true" /> Analyze &amp; Continue <ArrowRight size={16} aria-hidden="true" /></>
                 )}
@@ -326,10 +327,11 @@ We're hiring a Customer Success Manager to onboard new clients, build lasting re
                   type="button"
                   className="btn btn-primary btn-lg"
                   onClick={handleUseResume}
+                  data-loading={loading || undefined}
                   disabled={loading}
                 >
                   {loading ? (
-                    <><Loader size={16} className="spin" aria-hidden="true" /> Opening builder...</>
+                    <>Opening builder...</>
                   ) : (
                     <><ArrowRight size={16} aria-hidden="true" /> Edit in Builder</>
                   )}

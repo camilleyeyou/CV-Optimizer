@@ -1,0 +1,303 @@
+/* ============================================================================
+   MOTION
+   Small, purposeful interactions on buttons and controls. Each one answers a
+   question the user would otherwise have: did my tap land, is it working,
+   where did this menu come from, how much longer do I hold.
+
+   Every effect here is decoration over a control that already works without
+   it. The global reduced-motion rule in base.css shortens CSS animations and
+   transitions to nothing; the JS-driven effects (magnetic, tilt) check the
+   same preference in hooks/useMotion.js and do nothing.
+   ========================================================================= */
+
+/* --- Toggle squash --------------------------------------------------------
+   The thumb stretches while pressed, like a finger pushing it, and snaps back
+   to a circle as it lands on the other side. */
+.switch::after {
+  transition:
+    transform 220ms var(--ease-out),
+    width 160ms var(--ease-out),
+    background-color var(--duration-fast);
+}
+
+.switch:active:not(:disabled)::after { width: 22px; }
+.switch[aria-checked='true']:active:not(:disabled)::after { transform: translateX(12px); }
+
+/* --- Tap pill glide -------------------------------------------------------
+   useGlidePill() measures the selected item and writes its box to
+   --pill-x/--pill-y/--pill-w/--pill-h; one pill then slides between items
+   instead of the highlight jumping. Without JS, .has-pill is never set and
+   the selected item keeps its own background from primitives.css. */
+.segmented.has-pill {
+  position: relative;
+  isolation: isolate;
+}
+
+.segmented.has-pill::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: var(--pill-w, 0);
+  height: var(--pill-h, 0);
+  transform: translate(var(--pill-x, 0), var(--pill-y, 0));
+  background: var(--surface-overlay);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-xs);
+  transition:
+    transform 340ms var(--ease-out),
+    width 340ms var(--ease-out);
+}
+
+.segmented.has-pill.pill-instant::before { transition: none; }
+
+.segmented.has-pill .segmented-item[aria-selected='true'] {
+  background: transparent;
+  box-shadow: none;
+}
+
+.segmented-item { transition: var(--transition-colors), transform 120ms var(--ease-standard); }
+.segmented-item:active { transform: scale(0.96); }
+
+/* --- Button to progress ---------------------------------------------------
+   A button that is working fills from left to right like a progress bar
+   instead of swapping its label for a spinner. The fill creeps towards 92%
+   and slows as it goes, because most requests here (AI, exports) have no
+   real progress to report; it never claims to be finished before it is. */
+@keyframes btn-progress {
+  from { background-size: 3% 100%; }
+  40% { background-size: 55% 100%; }
+  to { background-size: 92% 100%; }
+}
+
+.btn { --btn-fill: rgba(5, 150, 105, 0.14); }
+.btn-primary,
+.btn-accent,
+.btn-danger-solid { --btn-fill: rgba(255, 255, 255, 0.26); }
+.btn-danger { --btn-fill: rgba(220, 38, 38, 0.16); }
+
+.btn[data-loading='true'] {
+  pointer-events: none;
+  background-image: linear-gradient(var(--btn-fill), var(--btn-fill));
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: 3% 100%;
+  animation: btn-progress 18s cubic-bezier(0.08, 0.6, 0.2, 1) forwards;
+}
+
+/* The fill replaces the spinner. */
+.btn[data-loading='true']::after { content: none; }
+
+/* A working button is busy, not unavailable: keep its colour. */
+.btn-primary[data-loading='true']:disabled {
+  background-color: var(--accent-solid);
+  border-color: transparent;
+  color: var(--on-accent);
+}
+
+.btn-accent[data-loading='true']:disabled {
+  background-color: var(--accent-solid);
+  border-color: transparent;
+  color: var(--on-accent);
+}
+
+.btn-danger-solid[data-loading='true']:disabled {
+  background-color: var(--err-500);
+  border-color: transparent;
+  color: var(--n-0);
+}
+
+.btn-secondary[data-loading='true']:disabled {
+  background-color: var(--surface-raised);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.btn-ghost[data-loading='true']:disabled { color: var(--text-primary); }
+
+/* Reduced motion: hold the fill at half rather than animate it. */
+@media (prefers-reduced-motion: reduce) {
+  .btn[data-loading='true'] {
+    animation: none;
+    background-size: 55% 100%;
+  }
+}
+
+/* --- Hold to confirm ------------------------------------------------------
+   HoldToConfirmButton writes 0..1 to --hold while the button is held. */
+.btn-hold {
+  --hold: 0;
+  isolation: isolate;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.btn-hold::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(0, 0, 0, 0.22);
+  transform-origin: left center;
+  transform: scaleX(var(--hold));
+}
+
+.btn-hold.is-holding { transform: scale(0.98); }
+
+/* --- Origin-aware menus ---------------------------------------------------
+   useOriginAware() points --menu-origin at the button that opened the menu,
+   so the menu grows out of it rather than out of its own corner. */
+@keyframes menu-pop {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.menu-pop {
+  transform-origin: var(--menu-origin, top center);
+  animation: menu-pop 190ms var(--ease-out) both;
+}
+
+/* --- Magnetic -------------------------------------------------------------
+   useMagnetic() writes --mag-x/--mag-y; `translate` composes with the
+   transform the button already uses for its press state. */
+.magnetic {
+  translate: var(--mag-x, 0) var(--mag-y, 0);
+  transition: translate 260ms var(--ease-out), var(--transition-colors), transform var(--duration-instant) var(--ease-standard);
+}
+
+.magnetic.is-magnetized { transition: translate 90ms linear, var(--transition-colors), transform var(--duration-instant) var(--ease-standard); }
+
+/* --- Skeleton handoff -----------------------------------------------------
+   Content that replaces a skeleton settles in where the skeleton stood,
+   one item after another, instead of popping in all at once. */
+@keyframes handoff-in {
+  from { opacity: 0; transform: translateY(6px); filter: blur(3px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+.handoff-in {
+  animation: handoff-in 360ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+/* --- Search expand ------------------------------------------------------- */
+.search-expand {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  width: 40px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
+  transition:
+    width 320ms var(--ease-out),
+    border-color var(--duration-fast),
+    box-shadow var(--duration-fast);
+  overflow: hidden;
+}
+
+.search-expand.is-open {
+  width: min(300px, 100%);
+  border-color: var(--accent-solid);
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+}
+
+.search-expand-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  color: var(--text-secondary);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.search-expand-toggle:hover { color: var(--text-primary); }
+
+.search-expand-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--space-2) 0 0;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+  background: transparent;
+  border: 0;
+  outline: none;
+  opacity: 0;
+  transition: opacity 160ms var(--ease-standard);
+}
+
+.search-expand.is-open .search-expand-input { opacity: 1; transition-delay: 120ms; }
+
+.search-expand-input::-webkit-search-cancel-button { display: none; }
+
+.search-expand-clear {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  margin-right: 4px;
+  padding: 0;
+  color: var(--text-tertiary);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.search-expand-clear:hover { color: var(--text-primary); background: var(--surface-hover); }
+
+/* --- Velocity tilt --------------------------------------------------------
+   useVelocityTilt() leans a card in the direction the pointer is moving,
+   by how fast it moves, then lets it settle. */
+.velocity-tilt {
+  transform:
+    perspective(900px)
+    translateY(var(--lift, 0))
+    rotateX(var(--tilt-x, 0deg))
+    rotateY(var(--tilt-y, 0deg));
+  will-change: transform;
+}
+
+/* --- Liquid ---------------------------------------------------------------
+   A darker body of colour rises into the button on hover with a slowly
+   turning, wavy surface. */
+@keyframes liquid-turn { to { transform: translateX(-50%) rotate(360deg); } }
+
+.btn-liquid {
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.btn-liquid .liquid-fill {
+  position: absolute;
+  left: 50%;
+  top: 110%;
+  z-index: -1;
+  width: 220%;
+  aspect-ratio: 1;
+  background: var(--accent-solid-hover);
+  border-radius: 42%;
+  transform: translateX(-50%);
+  animation: liquid-turn 6s linear infinite;
+  transition: top 520ms var(--ease-out);
+  pointer-events: none;
+}
+
+.btn-liquid:hover .liquid-fill,
+.btn-liquid:focus-visible .liquid-fill { top: -40%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-liquid .liquid-fill { animation: none; }
+}

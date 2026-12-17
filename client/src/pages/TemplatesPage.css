@@ -376,3 +376,35 @@ a.template-preview {
   background: none;
   padding: 0;
 }
+
+/* Search row above the grid */
+.templates-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.templates-count {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
+}
+
+.templates-empty {
+  margin: var(--space-6) 0;
+  color: var(--text-secondary);
+}
+
+/* Velocity tilt replaces the hover transform; the lift becomes a variable so
+   the two compose. Transform follows the pointer closely, so it gets its own
+   short timing instead of the card's general transition. */
+.template-card.velocity-tilt {
+  transition:
+    border-color var(--duration-base) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard),
+    transform 140ms var(--ease-out);
+}
+
+.template-card.velocity-tilt:hover { --lift: -3px; transform: perspective(900px) translateY(var(--lift)) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)); }

@@ -115,7 +115,7 @@
   border: 1px solid var(--border-default);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-overlay);
-  animation: slideUp var(--duration-fast) var(--ease-out);
+  /* Grows out of its trigger: .menu-pop in motion.css. */
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -208,7 +208,7 @@ img.user-avatar {
   border: 1px solid var(--border-default);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-overlay);
-  animation: slideUp var(--duration-fast) var(--ease-out);
+  /* Grows out of its trigger: .menu-pop in motion.css. */
 }
 
 .dropdown-header {

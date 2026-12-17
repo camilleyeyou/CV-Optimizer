@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useResume } from '../../context/ResumeContext';
 import {
   User, Briefcase, GraduationCap, Wrench, FolderOpen, Award, Globe,
-  ChevronDown, ChevronRight, Plus, Trash2, Sparkles, Loader,
+  ChevronDown, ChevronRight, Plus, Trash2, Sparkles,
 } from 'lucide-react';
 import { generateSummary, enhanceExperience, suggestSkills } from '../../services/api';
 import toast from 'react-hot-toast';
@@ -349,9 +349,10 @@ const ResumeForm = () => {
                       <button
                         className="btn btn-ai btn-sm"
                         onClick={handleAISummary}
+                        data-loading={aiLoading.summary || undefined}
                         disabled={aiLoading.summary}
                       >
-                        {aiLoading.summary ? <><Loader size={12} className="spin" /> Generating...</> : <><Sparkles size={12} /> AI Write</>}
+                        {aiLoading.summary ? <>Generating...</> : <><Sparkles size={12} /> AI Write</>}
                       </button>
                     </div>
                     <textarea id="sum-professional-summary" aria-describedby="sum-count" className="form-textarea" rows={4} value={resumeData.summary || ''} onChange={(e) => updateSummary(e.target.value)} placeholder="Results-driven professional with 5+ years of experience delivering measurable results and leading teams..." />
@@ -406,9 +407,10 @@ const ResumeForm = () => {
                           <button
                             className="btn btn-ai btn-sm"
                             onClick={() => handleAIEnhance(i)}
+                            data-loading={aiLoading[`exp_${i}`] || undefined}
                             disabled={aiLoading[`exp_${i}`]}
                           >
-                            {aiLoading[`exp_${i}`] ? <><Loader size={12} className="spin" /> Enhancing...</> : <><Sparkles size={12} /> AI Enhance</>}
+                            {aiLoading[`exp_${i}`] ? <>Enhancing...</> : <><Sparkles size={12} /> AI Enhance</>}
                           </button>
                         </div>
                         <div role="group" aria-labelledby={`exp-${i}-bullets-label`}>
@@ -489,9 +491,10 @@ const ResumeForm = () => {
                     <button
                       className="btn btn-ai btn-sm"
                       onClick={handleAISkills}
+                      data-loading={aiLoading.skills || undefined}
                       disabled={aiLoading.skills}
                     >
-                      {aiLoading.skills ? <><Loader size={12} className="spin" /> Suggesting...</> : <><Sparkles size={12} /> AI Suggest Skills</>}
+                      {aiLoading.skills ? <>Suggesting...</> : <><Sparkles size={12} /> AI Suggest Skills</>}
                     </button>
                   </div>
                 </div>

@@ -7,6 +7,7 @@ import { tailorResume } from '../services/api';
 import { Briefcase, Plus, GripVertical, ExternalLink, Trash2, Edit3, Sparkles, AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Modal from '../components/ui/Modal';
+import HoldToConfirmButton from '../components/ui/HoldToConfirmButton';
 import './Tracker.css';
 
 // Stage colours are design tokens, so they stay readable on the white cards
@@ -519,13 +520,12 @@ const Tracker = () => {
             <button type="button" className="btn btn-secondary" onClick={() => setDeleteTarget(null)}>
               Keep it
             </button>
-            <button
-              type="button"
-              className="btn btn-danger-solid"
-              onClick={async () => { await handleDelete(deleteTarget.id); setDeleteTarget(null); }}
+            <HoldToConfirmButton
+              onConfirm={async () => { await handleDelete(deleteTarget.id); setDeleteTarget(null); }}
+              hint="Press and hold to delete this application"
             >
-              <Trash2 size={14} aria-hidden="true" /> Delete
-            </button>
+              <Trash2 size={14} aria-hidden="true" /> Hold to delete
+            </HoldToConfirmButton>
           </>
         }
       />

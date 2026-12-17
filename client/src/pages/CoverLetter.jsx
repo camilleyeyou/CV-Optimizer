@@ -172,10 +172,11 @@ const CoverLetter = () => {
             type="button"
             className="btn btn-primary btn-lg btn-block"
             onClick={handleGenerate}
+            data-loading={loading || undefined}
             disabled={loading || !jobDescription.trim()}
           >
             {loading ? (
-              <><Loader size={16} className="spin" aria-hidden="true" /> Generating...</>
+              <>Generating...</>
             ) : (
               <><Sparkles size={16} aria-hidden="true" /> Generate Cover Letter</>
             )}
