@@ -1,4 +1,6 @@
-import { useMemo } from 'react';
+import {
+  useMemo, useState, useLayoutEffect, useRef, useEffect,
+} from 'react';
 import { useResumeOptional } from '../../context/ResumeContext';
 import {
   getTemplate, getLayout, PAGE, SEPARATORS, isPredominantlyRTL,
@@ -108,6 +110,18 @@ const ResumePreview = ({
   const experience = asArray(data.work_experience);
   const isSidebar = tpl.archetype === 'sidebar';
 
+  // Sidebar overflow. The PDF only paints the coloured band on page 1, so
+  // skills and languages that do not fit in it move to the end of the main
+  // column as "Additional Skills" / "Additional Languages" (pdfService
+  // _sidebarSection). The preview used to let them run off the sheet, where
+  // they were clipped, so the screen and the download showed different text.
+  // `spill` counts how many items at the end of each list move out; it is
+  // measured from a hidden full-length copy of the sidebar.
+  const [spill, setSpill] = useState({ skills: 0, languages: 0 });
+  const [fontsTick, setFontsTick] = useState(0);
+  const sideMeasureRef = useRef(null);
+  const languages = asArray(data.languages);
+
   const rootClass = [
     'preview-doc',
     `tpl-${tpl.id}`,
@@ -145,7 +159,10 @@ const ResumePreview = ({
 
   // `inSidebar` matters for skills/languages: the PDF stacks them one per line
   // inside the sidebar band regardless of the template's skillsStyle.
-  const renderSection = (key, inSidebar = false) => {
+  const renderSection = (key, inSidebar = false, opts = {}) => {
+    const sectionKey = opts.title ? `${key}-more` : key;
+    const sbAttr = inSidebar ? { 'data-sb-key': key } : {};
+    const item = inSidebar ? { 'data-sb-item': '' } : {};
     switch (key) {
       case 'summary':
         return data.summary ? (
@@ -208,10 +225,11 @@ const ResumePreview = ({
           </div>
         ) : null;
 
-      case 'skills':
-        return skills.length > 0 ? (
-          <div className="preview-section" key="skills">
-            <div data-keep-together><SectionTitle>{label('skills', 'Skills')}</SectionTitle></div>
+      case 'skills': {
+        const list = opts.list || skills;
+        return list.length > 0 ? (
+          <div className="preview-section" key={sectionKey} {...sbAttr}>
+            <div data-keep-together><SectionTitle>{opts.title || label('skills', 'Skills')}</SectionTitle></div>
             {/* The infographic template used to draw a proficiency bar here whose
                 fill came from the skill's index in the list, inventing a rating
                 the user never entered. It renders as an accent chip instead, which
@@ -220,16 +238,17 @@ const ResumePreview = ({
               // The PDF renders inline skills as one joined string. Per-item
               // spans with a CSS separator wrap at different points, so join
               // here too and keep the double spaces from collapsing.
-              <div className="preview-skills preview-joined" dir="auto">{skills.join(SEPARATORS.inlineSkills)}</div>
+              <div className="preview-skills preview-joined" dir="auto">{list.join(SEPARATORS.inlineSkills)}</div>
             ) : (
               <div className="preview-skills">
-                {skills.map((skill, i) => (
-                  <span key={i} className="preview-skill" dir="auto">{skill}</span>
+                {list.map((skill, i) => (
+                  <span key={i} className="preview-skill" dir="auto" {...item}>{skill}</span>
                 ))}
               </div>
             )}
           </div>
         ) : null;
+      }
 
       case 'projects':
         return asArray(data.projects).length > 0 ? (
@@ -268,29 +287,31 @@ const ResumePreview = ({
           </div>
         ) : null;
 
-      case 'languages':
-        return asArray(data.languages).length > 0 ? (
-          <div className="preview-section" key="languages">
-            <div data-keep-together><SectionTitle>{label('languages', 'Languages')}</SectionTitle></div>
+      case 'languages': {
+        const list = opts.list || languages;
+        return list.length > 0 ? (
+          <div className="preview-section" key={sectionKey} {...sbAttr}>
+            <div data-keep-together><SectionTitle>{opts.title || label('languages', 'Languages')}</SectionTitle></div>
             {/* Joined the same way the PDF joins them, for identical wrapping -
                 except in the sidebar, where the PDF stacks one per line. */}
             {inSidebar ? (
               <div className="preview-languages">
-                {asArray(data.languages).map((l, i) => (
-                  <span key={i} className="preview-language" dir="auto">
+                {list.map((l, i) => (
+                  <span key={i} className="preview-language" dir="auto" {...item}>
                     {l.proficiency ? `${l.name} (${l.proficiency})` : l.name}
                   </span>
                 ))}
               </div>
             ) : (
               <div className="preview-languages preview-joined" dir="auto">
-                {asArray(data.languages)
+                {list
                   .map((l) => (l.proficiency ? `${l.name} (${l.proficiency})` : l.name))
                   .join(SEPARATORS.languages)}
               </div>
             )}
           </div>
         ) : null;
+      }
 
       default:
         return null;
@@ -319,7 +340,17 @@ const ResumePreview = ({
   const sidebarKeys = isSidebar ? tpl.sectionOrder.filter((k) => SIDEBAR_SECTIONS.includes(k)) : [];
   const mainKeys = isSidebar ? tpl.sectionOrder.filter((k) => !SIDEBAR_SECTIONS.includes(k)) : tpl.sectionOrder;
 
-  const flowContent = isEmpty ? emptyState : mainKeys.map((k) => renderSection(k, false));
+  const fullList = { skills, languages };
+  const keptList = (k) => fullList[k].slice(0, fullList[k].length - (spill[k] || 0));
+  const spillSections = sidebarKeys
+    .filter((k) => spill[k] > 0)
+    .map((k) => renderSection(k, false, {
+      list: fullList[k].slice(fullList[k].length - spill[k]),
+      title: k === 'skills' ? 'Additional Skills' : 'Additional Languages',
+    }));
+  const flowContent = isEmpty
+    ? emptyState
+    : [...mainKeys.map((k) => renderSection(k, false)), ...spillSections];
   const flow = (
     <>
       {!isSidebar && <Header />}
@@ -327,8 +358,9 @@ const ResumePreview = ({
     </>
   );
 
-  const sidebarAside = (withContent) => (
-    <aside className="preview-sidebar">
+  // `full` renders every item, for the hidden copy the overflow is measured on.
+  const sidebarAside = (withContent, full = false) => (
+    <aside className="preview-sidebar" ref={full ? sideMeasureRef : undefined}>
       {withContent && (
         <>
           <div className="preview-sidebar-name">
@@ -336,17 +368,56 @@ const ResumePreview = ({
             {p.job_title && <p className="preview-job-title">{p.job_title}</p>}
           </div>
           {renderContact()}
-          {sidebarKeys.map((k) => renderSection(k, true))}
+          {sidebarKeys.map((k) => renderSection(k, true, full ? {} : { list: keptList(k) }))}
         </>
       )}
     </aside>
   );
 
+  // Web fonts change line heights once they load, so measure again then.
+  useEffect(() => {
+    let live = true;
+    document.fonts?.ready?.then(() => { if (live) setFontsTick((n) => n + 1); });
+    return () => { live = false; };
+  }, []);
+
+  // Mirrors pdfService._sidebarSection: a section whose title cannot fit with
+  // room to spare (32pt) moves whole; otherwise items are placed until one
+  // would cross the band's bottom, and that item and every later one move.
+  useLayoutEffect(() => {
+    const next = { skills: 0, languages: 0 };
+    const aside = sideMeasureRef.current;
+    if (isSidebar && aside && aside.offsetHeight) {
+      const box = aside.getBoundingClientRect();
+      const scale = box.height / aside.offsetHeight || 1;
+      const maxY = ptToPx(PAGE.height - layout.margins.bottom - (layout.sidebarBottomInset || 0));
+      let shift = 0;
+      aside.querySelectorAll('[data-sb-key]').forEach((sec) => {
+        const key = sec.dataset.sbKey;
+        const top = (el) => (el.getBoundingClientRect().top - box.top) / scale - shift;
+        const bottom = (el) => (el.getBoundingClientRect().bottom - box.top) / scale - shift;
+        const items = [...sec.querySelectorAll('[data-sb-item]')];
+        if (!items.length) return;
+        if (top(sec) + ptToPx(32) > maxY) {
+          next[key] = items.length;
+          shift += sec.offsetHeight;
+          return;
+        }
+        const firstOut = items.findIndex((el) => bottom(el) > maxY);
+        if (firstOut === -1) return;
+        next[key] = items.length - firstOut;
+        const last = bottom(items[items.length - 1]);
+        shift += last - (firstOut > 0 ? bottom(items[firstOut - 1]) : top(items[0]));
+      });
+    }
+    if (next.skills !== spill.skills || next.languages !== spill.languages) setSpill(next);
+  });
+
   const { measureRef, offsets, pageCount } = usePagination({
     contentHeightPt,
     firstPageHeightPt,
     enabled: paginate,
-    deps: [data, tpl.id],
+    deps: [data, tpl.id, spill.skills, spill.languages, fontsTick],
   });
 
   // Each sheet shows exactly [offsets[i], offsets[i+1]). Using the full page
@@ -360,6 +431,11 @@ const ResumePreview = ({
   if (!paginate) {
     return (
       <div className={`${rootClass} preview-sheet`} style={styleVars}>
+        {isSidebar && (
+          <div className="preview-measure" aria-hidden="true">
+            <div className="preview-sidebar-layout">{sidebarAside(true, true)}</div>
+          </div>
+        )}
         {isSidebar ? (
           <div className="preview-flow">
             <div className="preview-sidebar-layout">
@@ -382,7 +458,7 @@ const ResumePreview = ({
           // The aside carries real content, so it is rendered here too; only the
           // main column is measured for pagination since only it flows.
           <div className="preview-sidebar-layout">
-            {sidebarAside(true)}
+            {sidebarAside(true, true)}
             <main className="preview-main"><div ref={measureRef}>{flowContent}</div></main>
           </div>
         ) : (

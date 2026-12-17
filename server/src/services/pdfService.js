@@ -12,6 +12,47 @@ const SP = getSpacing();
 const SEP = getSeparators();
 
 class PDFService {
+  /**
+   * Which sidebar skills and languages do not fit in the coloured band and
+   * move to the main column as "Additional Skills" / "Additional Languages".
+   * The Word export calls this so it moves exactly the same items as the PDF.
+   * Returns {} for templates without a sidebar.
+   */
+  sidebarSpill(rawResume, template = 'modern') {
+    const resume = normalizeResume(rawResume);
+    const spec = getTemplate(template);
+    if (spec.archetype !== 'sidebar') return {};
+    const theme = this._buildTheme(spec);
+    const layout = getLayout(spec.archetype);
+    const doc = this._newDoc(resume, spec, layout);
+    const overflow = this._renderSidebar(doc, resume, spec, theme, layout, { sidebarOnly: true });
+    doc.on('data', () => {});
+    doc.end();
+    return overflow;
+  }
+
+  _newDoc(resume, spec, layout) {
+    const p = resume.personal_info || {};
+    const doc = new PDFDocument({
+      size: [PAGE.width, PAGE.height],
+      margins: { ...layout.margins },
+      info: {
+        Title: `${p.first_name || ''} ${p.last_name || ''} - Resume`,
+        Author: `${p.first_name || ''} ${p.last_name || ''}`,
+        Creator: 'CV Optimizer',
+      },
+    });
+    // Bind the embedded font faces before anything is drawn. Without this
+    // every non-Latin-1 codepoint is silently dropped by PDFKit's built-in
+    // Helvetica/Times.
+    fonts.attach(doc, {
+      fontFamily: spec.fontFamily,
+      headingFamily: spec.headingFamily,
+      rtlDocument: fonts.isPredominantlyRTL(resume),
+    });
+    return doc;
+  }
+
   async generatePDF(rawResume, template = 'modern') {
     return new Promise((resolve, reject) => {
       try {
@@ -20,27 +61,7 @@ class PDFService {
         const spec = getTemplate(template);
         const theme = this._buildTheme(spec);
         const layout = getLayout(spec.archetype);
-
-        const p = resume.personal_info || {};
-        const doc = new PDFDocument({
-          size: [PAGE.width, PAGE.height],
-          margins: { ...layout.margins },
-          info: {
-            Title: `${p.first_name || ''} ${p.last_name || ''} - Resume`,
-            Author: `${p.first_name || ''} ${p.last_name || ''}`,
-            Creator: 'CV Optimizer',
-          },
-        });
-
-        // Bind the embedded font faces before anything is drawn. Without this
-        // every non-Latin-1 codepoint is silently dropped by PDFKit's built-in
-        // Helvetica/Times.
-        fonts.attach(doc, {
-          fontFamily: spec.fontFamily,
-          headingFamily: spec.headingFamily,
-          rtlDocument: fonts.isPredominantlyRTL(resume),
-        });
-
+        const doc = this._newDoc(resume, spec, layout);
         if (spec.archetype === 'sidebar') {
           this._renderSidebar(doc, resume, spec, theme, layout);
         } else if (spec.archetype === 'header-band') {
@@ -194,7 +215,7 @@ class PDFService {
     spec.sectionOrder.forEach((key) => this._section(doc, key, resume, theme, region));
   }
 
-  _renderSidebar(doc, resume, spec, theme, layout) {
+  _renderSidebar(doc, resume, spec, theme, layout, { sidebarOnly = false } = {}) {
     const p = resume.personal_info || {};
     const sidebarWidth = layout.sidebarWidth;
     const pageH = doc.page.height;
@@ -255,6 +276,8 @@ class PDFService {
       if (res.overflow && res.overflow.length) overflow[key] = res.overflow;
     });
 
+    if (sidebarOnly) return overflow;
+
     // --- Main column content (normal flow within margins) ---
     const mainKeys = spec.sectionOrder.filter((k) => !SIDEBAR_SECTIONS.includes(k));
     doc.x = doc.page.margins.left;
@@ -272,6 +295,7 @@ class PDFService {
         title: key === 'skills' ? 'Additional Skills' : 'Additional Languages',
       });
     });
+    return overflow;
   }
 
   // ---- Header (single column / classic) -----------------------------------

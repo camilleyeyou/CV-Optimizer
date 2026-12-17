@@ -37,7 +37,14 @@ const CATALOGUE = {
   hebrew: { sans: REGISTRY_FONTS.families.hebrew },
   arabic: { sans: REGISTRY_FONTS.families.arabic },
   cjk: { sans: REGISTRY_FONTS.families.cjk },
+  // Fallbacks for symbols the text faces lack: ticks, stars, dingbats and
+  // geometric shapes (Symbols 2), and arrows (Math). PDF only - the browser
+  // finds its own fallback for these - so they are not in the registry.
+  symbols: { sans: { regular: 'NotoSansSymbols2-Regular.ttf' } },
+  math: { sans: { regular: 'NotoSansMath-Regular.ttf' } },
 };
+
+const SYMBOL_SCRIPTS = new Set(['symbols', 'math']);
 
 /** Registry family name for a script + template family, for metrics lookups. */
 function metricsKeyFor(script, family) {
@@ -94,9 +101,30 @@ function scriptOfCodePoint(cp) {
     || (cp >= 0xa000 && cp <= 0xa4cf) || (cp >= 0xf900 && cp <= 0xfaff)
     || (cp >= 0xfe30 && cp <= 0xfe4f) || (cp >= 0xff00 && cp <= 0xffef)
     || (cp >= 0x20000 && cp <= 0x2fa1f)) return 'cjk';
+  // Symbols the Latin face has no glyph for (arrows, ticks, stars...) would
+  // otherwise print as an empty box; route them to a symbol face instead.
+  if (cp >= 0x2000 && cp < 0x1f000) {
+    const sym = symbolScriptFor(cp);
+    if (sym) return sym;
+  }
   // Latin, Latin Extended (Polish/Turkish/Vietnamese), Greek and Cyrillic all
   // live in the Noto Sans/Serif faces.
   return 'latin';
+}
+
+const symbolCache = new Map();
+function symbolScriptFor(cp) {
+  if (symbolCache.has(cp)) return symbolCache.get(cp);
+  let out = null;
+  try {
+    const latin = CATALOGUE.latin.sans.regular;
+    if (!parsedFont(latin).hasGlyphForCodePoint(cp)) {
+      out = ['symbols', 'math'].find((sc) => available.has(sc)
+        && parsedFont(CATALOGUE[sc].sans.regular).hasGlyphForCodePoint(cp)) || null;
+    }
+  } catch { out = null; }
+  symbolCache.set(cp, out);
+  return out;
 }
 
 // Characters that should join whichever run surrounds them instead of forcing
@@ -397,9 +425,12 @@ function lineHeightFor(doc, tokens, style) {
   const seen = new Set();
   const list = tokens.length ? tokens : [{ s: '', script: 'latin' }];
   list.forEach((t) => {
-    if (seen.has(t.script)) return;
-    seen.add(t.script);
-    doc.font(ensure(doc, t.script, familyFor(doc, style.font || 'body'), VARIANTS[style.font || 'body'] || 'regular'));
+    // A tick or arrow should not make its line taller than the text around it
+    // (the Math face in particular has very tall metrics).
+    const script = SYMBOL_SCRIPTS.has(t.script) ? 'latin' : t.script;
+    if (seen.has(script)) return;
+    seen.add(script);
+    doc.font(ensure(doc, script, familyFor(doc, style.font || 'body'), VARIANTS[style.font || 'body'] || 'regular'));
     doc.fontSize(style.size || 10);
     h = Math.max(h, doc.currentLineHeight());
   });

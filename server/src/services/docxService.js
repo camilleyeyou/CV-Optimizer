@@ -14,11 +14,13 @@ const {
   WidthType,
   TableLayoutType,
   VerticalAlign,
+  CarriageReturn,
 } = require('docx');
 const {
   getTemplate, getPage, getLayout, getType, getSeparators,
 } = require('../templateRegistry');
 const { normalizeResume } = require('./resumeNormalizer');
+const pdfService = require('./pdfService');
 
 // Word cannot embed the PDF's Noto faces, so each family maps to a font every
 // copy of Word and Google Docs has, with the same serif/sans character.
@@ -69,7 +71,10 @@ class DocxService {
 
     let children;
     if (spec.archetype === 'sidebar') {
-      children = this._sidebarLayout(resume, spec, t, layout, contentW);
+      // Move the same overflowing skills and languages out of the sidebar as
+      // the PDF does, so both downloads match.
+      const spill = pdfService.sidebarSpill(resume, template);
+      children = this._sidebarLayout(resume, spec, t, layout, contentW, spill);
     } else if (spec.archetype === 'header-band') {
       children = this._bandLayout(resume, spec, t, contentW);
     } else {
@@ -142,8 +147,15 @@ class DocxService {
     if (t.compact && getTypeSafe(`${role}Compact`)) r = `${role}Compact`;
     const s = getType(r, t.palette);
     const font = s.family === 'heading' ? t.headingFont : t.bodyFont;
+    // Word ignores a newline inside run text, so a summary typed on several
+    // lines would come out as one block. Turn each newline into a line break,
+    // as the PDF and the preview show it.
+    const str = String(text ?? '');
+    const content = str.includes('\n')
+      ? { children: str.split('\n').flatMap((line, i) => (i ? [new CarriageReturn(), line] : [line])) }
+      : { text: str };
     return new TextRun({
-      text,
+      ...content,
       font,
       // Calibri sets visibly smaller than the PDF's Noto Sans at the same
       // point size; this keeps the Word file reading at the same size.
@@ -262,7 +274,7 @@ class DocxService {
     return [band, new Paragraph({ spacing: { after: 120 }, children: [] }), ...body];
   }
 
-  _sidebarLayout(resume, spec, t, layout, contentW) {
+  _sidebarLayout(resume, spec, t, layout, contentW, spill = {}) {
     const p = resume.personal_info;
     const name = `${p.first_name} ${p.last_name}`.trim() || 'Your Name';
     // Same proportion of the sheet as the PDF's sidebar band.
@@ -291,17 +303,21 @@ class DocxService {
       border: { bottom: { style: BorderStyle.SINGLE, size: 4, color, space: 2 } },
       children: [this._run('sidebarSectionTitle', t, text.toUpperCase())],
     });
+    // The PDF spills a tail of each list (once one item spills, the rest do).
+    const keep = (list, key) => list.slice(0, list.length - (spill[key] || []).length);
+    const sideSkills = keep(resume.skills, 'skills');
+    const sideLangs = keep(resume.languages, 'languages');
     const sideKeys = spec.sectionOrder.filter((k) => SIDEBAR_SECTIONS.includes(k));
     sideKeys.forEach((key) => {
-      if (key === 'skills' && resume.skills.length) {
+      if (key === 'skills' && sideSkills.length) {
         side.push(sideTitle(t.sectionLabels.skills || 'Skills'));
-        resume.skills.forEach((s) => side.push(new Paragraph({
+        sideSkills.forEach((s) => side.push(new Paragraph({
           spacing: { after: 40 }, children: [this._run('sidebarItem', t, s)],
         })));
       }
-      if (key === 'languages' && resume.languages.length) {
+      if (key === 'languages' && sideLangs.length) {
         side.push(sideTitle(t.sectionLabels.languages || 'Languages'));
-        resume.languages.forEach((l) => side.push(new Paragraph({
+        sideLangs.forEach((l) => side.push(new Paragraph({
           spacing: { after: 40 },
           children: [this._run('sidebarItem', t, l.proficiency ? `${l.name} (${l.proficiency})` : l.name)],
         })));
@@ -312,6 +328,14 @@ class DocxService {
     const main = spec.sectionOrder
       .filter((k) => !SIDEBAR_SECTIONS.includes(k))
       .flatMap((key) => this._section(key, resume, t, innerMain));
+    // Sidebar items that do not fit continue in the main column, as in the PDF.
+    sideKeys.forEach((key) => {
+      const items = spill[key] || [];
+      if (!items.length) return;
+      const title = key === 'skills' ? 'Additional Skills' : 'Additional Languages';
+      main.push(...this._section(key, { ...resume, [key]: items },
+        { ...t, sectionLabels: { ...t.sectionLabels, [key]: title } }, innerMain));
+    });
     if (!main.length) main.push(new Paragraph({ children: [] }));
 
     return [new Table({

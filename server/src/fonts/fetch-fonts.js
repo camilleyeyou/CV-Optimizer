@@ -41,6 +41,9 @@ const FILES = [
   // CJK (Traditional Chinese; also covers most Japanese kanji)
   ['NotoSansTC-Regular.otf', `${CJK}/NotoSansTC-Regular.otf`],
   ['NotoSansTC-Bold.otf', `${CJK}/NotoSansTC-Bold.otf`],
+  // Symbol fallbacks: ticks, stars, dingbats (Symbols 2) and arrows (Math)
+  ['NotoSansSymbols2-Regular.ttf', `${NOTO}/NotoSansSymbols2/hinted/ttf/NotoSansSymbols2-Regular.ttf`],
+  ['NotoSansMath-Regular.ttf', `${NOTO}/NotoSansMath/hinted/ttf/NotoSansMath-Regular.ttf`],
 ];
 
 const get = (url, redirects = 0) => new Promise((resolve, reject) => {

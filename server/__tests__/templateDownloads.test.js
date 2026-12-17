@@ -103,3 +103,51 @@ describe('preview and download read the same data', () => {
       .toBe(read('server/src/services/resumeNormalizer.js'));
   });
 });
+
+describe('text comes out as typed', () => {
+  it('strips Markdown bold, HTML entities and emoji the PDF cannot draw', () => {
+    const r = normalizeResume({
+      summary: '**Led** a team &amp; shipped it 🚀',
+      skills: ['C++ & C#', '__Go__', 'React 👍🏽'],
+      work_experience: [{ description: '**Cut** costs\n• Built &lt;API&gt;' }],
+    });
+    expect(r.summary).toBe('Led a team & shipped it');
+    expect(r.skills).toEqual(['C++ & C#', 'Go', 'React']);
+    expect(r.work_experience[0].description).toEqual(['Cut costs', 'Built <API>']);
+  });
+
+  it('draws arrows, ticks and stars with a symbol face instead of an empty box', () => {
+    const { _internal } = require('../src/services/fontService');
+    expect(_internal.scriptOfCodePoint('→'.codePointAt(0))).toBe('math');
+    expect(_internal.scriptOfCodePoint('✓'.codePointAt(0))).toBe('symbols');
+    expect(_internal.scriptOfCodePoint('★'.codePointAt(0))).toBe('symbols');
+    expect(_internal.scriptOfCodePoint('é'.codePointAt(0))).toBe('latin');
+  });
+});
+
+describe('sidebar templates', () => {
+  const longSidebar = {
+    personal_info: { first_name: 'Ana', last_name: 'Diaz', email: 'ana@example.com' },
+    summary: 'Engineer.',
+    skills: Array.from({ length: 70 }, (_, i) => `Skill number ${i + 1}`),
+    languages: [{ name: 'French', proficiency: 'Native' }, { name: 'English', proficiency: 'Fluent' }],
+  };
+
+  it('moves the same overflowing items to the main column in the PDF and Word', async () => {
+    const spill = pdfService.sidebarSpill(longSidebar, 'sidebar');
+    expect(spill.skills.length).toBeGreaterThan(0);
+    const JSZip = require('jszip');
+    const zip = await JSZip.loadAsync(await docxService.generate(longSidebar, 'sidebar'));
+    const xml = await zip.file('word/document.xml').async('string');
+    expect(xml).toContain('ADDITIONAL SKILLS');
+    const firstMoved = spill.skills[0];
+    // The first moved skill is no longer in the sidebar: it first appears
+    // after the main column's "Additional Skills" heading.
+    expect(xml.indexOf(firstMoved)).toBeGreaterThan(xml.indexOf('ADDITIONAL SKILLS'));
+  });
+
+  it('moves nothing when the sidebar fits', () => {
+    expect(pdfService.sidebarSpill({ ...longSidebar, skills: ['SQL'] }, 'sidebar')).toEqual({});
+    expect(pdfService.sidebarSpill(longSidebar, 'modern')).toEqual({});
+  });
+});

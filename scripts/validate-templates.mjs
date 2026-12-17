@@ -143,9 +143,15 @@ for (const tpl of templates) {
     // Sidebar templates put skills and languages in the left column, which
     // Word reads before the main column, exactly as the PDF lays them out.
     const SIDEBAR = ['skills', 'languages'];
+    // A sidebar section that does not fit at all moves to the end of the main
+    // column ("Additional Languages"), in Word exactly as in the PDF.
+    const spill = pdfService.sidebarSpill(STRESS_RESUME, tpl.id);
+    const listOf = (k) => (k === 'skills' ? STRESS_RESUME.skills : STRESS_RESUME.languages) || [];
+    const movedWhole = (k) => (spill[k] || []).length > 0 && (spill[k] || []).length >= listOf(k).length;
     const declared = spec.archetype === 'sidebar'
-      ? [...spec.sectionOrder.filter((k) => SIDEBAR.includes(k)),
-        ...spec.sectionOrder.filter((k) => !SIDEBAR.includes(k))]
+      ? [...spec.sectionOrder.filter((k) => SIDEBAR.includes(k) && !movedWhole(k)),
+        ...spec.sectionOrder.filter((k) => !SIDEBAR.includes(k)),
+        ...spec.sectionOrder.filter((k) => SIDEBAR.includes(k) && movedWhole(k))]
       : spec.sectionOrder;
     const expected = declared.filter((k) => seen.includes(k));
     docxResults[tpl.id] = {

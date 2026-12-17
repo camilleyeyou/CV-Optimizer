@@ -19,9 +19,28 @@
 //   languages      [{ name, proficiency }]
 // It never throws and never mutates its input.
 
+// Text pasted from the web or returned by the AI sometimes carries markup that
+// the browser hides but a PDF prints literally: HTML entities ("&amp;"),
+// Markdown bold ("**Led** a team") and emoji, which no resume font has a glyph
+// for (they came out as empty boxes in the PDF). Clean it once, here, so the
+// preview, the PDF and the Word file all show the same words.
+const ENTITIES = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'",
+};
+const EMOJI = /[\u{1F000}-\u{1FAFF}\u{FE0E}\u{FE0F}\u{200D}\u{20E3}]/gu;
+function clean(text) {
+  let out = text
+    .replace(/&(amp|lt|gt|quot|apos|nbsp|#39);/g, (m, k) => ENTITIES[k])
+    .replace(/\*\*(\S(?:[^*]*\S)?)\*\*/g, '$1')
+    .replace(/__(\S(?:[^_]*\S)?)__/g, '$1');
+  if (EMOJI.test(out)) out = out.replace(EMOJI, '').replace(/[ \t]{2,}/g, ' ');
+  EMOJI.lastIndex = 0;
+  return out;
+}
+
 const str = (v) => {
   if (v == null) return '';
-  if (typeof v === 'string') return v.trim();
+  if (typeof v === 'string') return clean(v).trim();
   if (typeof v === 'number' || typeof v === 'boolean') return String(v);
   return '';
 };
@@ -35,7 +54,7 @@ const list = (v) => {
 // "• Did a thing" / "- Did a thing" / "1. Did a thing" -> "Did a thing"
 const stripMarker = (s) => s.replace(/^\s*(?:[•\-–—*▪●◦]|\d+[.)])\s+/, '').trim();
 
-const splitLines = (s) => s.split(/\r?\n/).map(stripMarker).filter(Boolean);
+const splitLines = (s) => clean(s).split(/\r?\n/).map(stripMarker).filter(Boolean);
 
 /** Bullets as an array of non-empty strings. */
 function bullets(v) {
@@ -160,7 +179,7 @@ function normalizeResume(input) {
   return {
     ...r,
     personal_info: personal,
-    summary: typeof r.summary === 'string' ? r.summary.trim() : bullets(r.summary).join(' '),
+    summary: typeof r.summary === 'string' ? clean(r.summary).trim() : bullets(r.summary).join(' '),
     work_experience: list(r.work_experience).map(experience).filter(notEmpty),
     education: list(r.education).map(education).filter(notEmpty),
     skills: skills(r.skills),
