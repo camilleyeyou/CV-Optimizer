@@ -5,6 +5,18 @@ const {
 const fonts = require('./fontService');
 const { normalizeResume } = require('./resumeNormalizer');
 
+/** A link only when the value is a real web address, not a bare word like "LinkedIn". */
+function webHref(value) {
+  const raw = String(value || '').trim();
+  const full = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  try {
+    const u = new URL(full);
+    return u.hostname.includes('.') ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
 const SIDEBAR_SECTIONS = ['skills', 'languages'];
 
 const PAGE = getPage();
@@ -346,11 +358,11 @@ class PDFService {
     if (p.phone) items.push({ label: p.phone, url: `tel:${p.phone.replace(/\s/g, '')}`, icon: 'phone' });
     if (p.location) items.push({ label: p.location, url: null, icon: 'pin' });
     if (p.linkedin) {
-      const url = p.linkedin.startsWith('http') ? p.linkedin : `https://${p.linkedin}`;
-      items.push({ label: 'LinkedIn', url, icon: 'linkedin' });
+      const url = webHref(p.linkedin);
+      items.push({ label: url ? 'LinkedIn' : p.linkedin, url, icon: 'linkedin' });
     }
     if (p.website) {
-      const url = p.website.startsWith('http') ? p.website : `https://${p.website}`;
+      const url = webHref(p.website);
       let label;
       try {
         label = new URL(url).hostname.replace(/^www\./, '');
@@ -612,7 +624,7 @@ class PDFService {
               ...this._type('projectName', theme), width: region.width,
             });
             if (proj.url) {
-              const url = proj.url.startsWith('http') ? proj.url : `https://${proj.url}`;
+              const url = webHref(proj.url);
               let label;
               try {
                 const parsed = new URL(url);
@@ -623,7 +635,7 @@ class PDFService {
                 label = proj.url;
               }
               fonts.text(doc, label, region.left, doc.y, {
-                ...this._type('projectUrl', theme), width: region.width, link: url,
+                ...this._type('projectUrl', theme), width: region.width, link: url || null,
               });
             }
             if (proj.description) {

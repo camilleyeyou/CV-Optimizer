@@ -1,7 +1,10 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import Seo from './Seo';
 
-const PrivateRoute = ({ children }) => {
+// `title` names the tab for signed-in pages that declare no <Seo> of their
+// own; without it the tab kept the previous page's title ("Sign In").
+const PrivateRoute = ({ children, title }) => {
   const { isAuthenticated, loading } = useAuth();
   const location = useLocation();
 
@@ -18,7 +21,12 @@ const PrivateRoute = ({ children }) => {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  return children;
+  return (
+    <>
+      {title && <Seo title={`${title} — CV Optimizer`} noindex />}
+      {children}
+    </>
+  );
 };
 
 export default PrivateRoute;

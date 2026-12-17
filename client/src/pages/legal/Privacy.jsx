@@ -38,7 +38,12 @@ const Privacy = () => (
       <li>
         <strong>Local storage.</strong> We store your login session and small preference flags
         (such as whether you&rsquo;ve seen the onboarding tour) in your browser. We do not use
-        third-party advertising or analytics trackers.
+        advertising trackers.
+      </li>
+      <li>
+        <strong>Visit statistics.</strong> We count page visits with Vercel Web Analytics, which
+        uses no cookies and does not identify you. It records the page, the referring site, and
+        general device, browser and country information, so we can see which pages are used.
       </li>
     </ul>
 
@@ -57,7 +62,7 @@ const Privacy = () => (
       <li><strong>Supabase</strong> — database, authentication, and hosting of your account data.</li>
       <li><strong>Stripe</strong> — payment processing and subscription management.</li>
       <li><strong>OpenAI</strong> — processing of the text you submit to AI features to generate outputs.</li>
-      <li><strong>Vercel</strong> — application hosting and delivery.</li>
+      <li><strong>Vercel</strong> — application hosting and delivery, and anonymous visit statistics.</li>
     </ul>
     <p>
       We do not sell your personal data. We may disclose information if required by law or to

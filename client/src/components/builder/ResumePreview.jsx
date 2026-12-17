@@ -50,7 +50,18 @@ const friendlyProjectUrl = (url) => {
   }
 };
 
-const toHref = (url) => (url.startsWith('http') ? url : `https://${url}`);
+// A link only when the value really is a web address ("linkedin.com/in/x"),
+// not a bare word like "LinkedIn", which would become a dead https://LinkedIn.
+const toHref = (url) => {
+  const raw = String(url || '').trim();
+  const full = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  try {
+    const u = new URL(full);
+    return u.hostname.includes('.') ? u.href : null;
+  } catch {
+    return null;
+  }
+};
 
 // Real saved resumes don't always store list fields as arrays (e.g. a bullet
 // description may be a plain string). Normalize defensively so the preview
@@ -146,8 +157,12 @@ const ResumePreview = ({
       {p.email && <a className="contact-item contact-link" href={`mailto:${p.email}`}><Mail /> {p.email}</a>}
       {p.phone && <a className="contact-item contact-link" href={`tel:${p.phone.replace(/\s/g, '')}`}><Phone /> {p.phone}</a>}
       {p.location && <span className="contact-item"><MapPin /> {p.location}</span>}
-      {p.linkedin && <a className="contact-item contact-link" href={toHref(p.linkedin)} target="_blank" rel="noopener noreferrer"><Linkedin /> LinkedIn</a>}
-      {p.website && <a className="contact-item contact-link" href={toHref(p.website)} target="_blank" rel="noopener noreferrer"><Globe /> {friendlyUrl(p.website)}</a>}
+      {p.linkedin && (toHref(p.linkedin)
+        ? <a className="contact-item contact-link" href={toHref(p.linkedin)} target="_blank" rel="noopener noreferrer"><Linkedin /> LinkedIn</a>
+        : <span className="contact-item"><Linkedin /> {p.linkedin}</span>)}
+      {p.website && (toHref(p.website)
+        ? <a className="contact-item contact-link" href={toHref(p.website)} target="_blank" rel="noopener noreferrer"><Globe /> {friendlyUrl(p.website)}</a>
+        : <span className="contact-item"><Globe /> {p.website}</span>)}
     </div>
   );
 
@@ -258,11 +273,13 @@ const ResumePreview = ({
               <div key={proj.id || i} className="preview-entry preview-entry-project">
                 <div data-keep-together>
                   <strong className="preview-entry-title" dir="auto">{proj.name}</strong>
-                  {proj.url && (
+                  {proj.url && (toHref(proj.url) ? (
                     <a className="preview-entry-link" href={toHref(proj.url)} target="_blank" rel="noopener noreferrer">
                       {friendlyProjectUrl(proj.url)}
                     </a>
-                  )}
+                  ) : (
+                    <span className="preview-entry-link">{proj.url}</span>
+                  ))}
                 </div>
                 {proj.description && <p className="preview-project-description" dir="auto">{proj.description}</p>}
                 {proj.technologies && <p className="preview-entry-tech">Tech: {proj.technologies}</p>}

@@ -124,16 +124,16 @@ function App() {
                     <Route path="/templates/:slug" element={<TemplateDetail />} />
 
                     {/* Protected */}
-                    <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
-                    <Route path="/builder" element={<PrivateRoute><Builder /></PrivateRoute>} />
-                    <Route path="/builder/:id" element={<PrivateRoute><Builder /></PrivateRoute>} />
-                    <Route path="/ats-checker" element={<PrivateRoute><ATSChecker /></PrivateRoute>} />
-                    <Route path="/ai-creator" element={<PrivateRoute><AICreator /></PrivateRoute>} />
-                    <Route path="/cover-letter" element={<PrivateRoute><CoverLetter /></PrivateRoute>} />
-                    <Route path="/tracker" element={<PrivateRoute><Tracker /></PrivateRoute>} />
-                    <Route path="/interview-prep" element={<PrivateRoute><InterviewPrep /></PrivateRoute>} />
-                    <Route path="/emails" element={<PrivateRoute><EmailGenerator /></PrivateRoute>} />
-                    <Route path="/analytics" element={<PrivateRoute><Analytics /></PrivateRoute>} />
+                    <Route path="/dashboard" element={<PrivateRoute title="Dashboard"><Dashboard /></PrivateRoute>} />
+                    <Route path="/builder" element={<PrivateRoute title="Resume builder"><Builder /></PrivateRoute>} />
+                    <Route path="/builder/:id" element={<PrivateRoute title="Resume builder"><Builder /></PrivateRoute>} />
+                    <Route path="/ats-checker" element={<PrivateRoute title="ATS checker"><ATSChecker /></PrivateRoute>} />
+                    <Route path="/ai-creator" element={<PrivateRoute title="AI resume creator"><AICreator /></PrivateRoute>} />
+                    <Route path="/cover-letter" element={<PrivateRoute title="Cover letter"><CoverLetter /></PrivateRoute>} />
+                    <Route path="/tracker" element={<PrivateRoute title="Job tracker"><Tracker /></PrivateRoute>} />
+                    <Route path="/interview-prep" element={<PrivateRoute title="Interview prep"><InterviewPrep /></PrivateRoute>} />
+                    <Route path="/emails" element={<PrivateRoute title="Follow-up emails"><EmailGenerator /></PrivateRoute>} />
+                    <Route path="/analytics" element={<PrivateRoute title="Score history"><Analytics /></PrivateRoute>} />
                     <Route path="/account" element={<PrivateRoute><Account /></PrivateRoute>} />
 
                     {/* Internal — design system reference, not in any nav */}

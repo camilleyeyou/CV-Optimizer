@@ -59,11 +59,9 @@ class OpenAIService {
   }
 
   async generateSummary(resumeData, jobTitle) {
-    const position = jobTitle || resumeData.workExperience?.[0]?.position || 'Professional';
-    const skills = Array.isArray(resumeData.skills)
-      ? resumeData.skills.join(', ')
-      : Object.values(resumeData.skills || {}).flat().join(', ');
-    const experience = this._calculateYears(resumeData);
+    const facts = this._resumeFacts(resumeData);
+    const position = jobTitle || facts.position || 'professional';
+    const years = this._calculateYears(resumeData);
 
     const response = await this.client.chat.completions.create({
       model: this.model,
@@ -71,21 +69,43 @@ class OpenAIService {
         {
           role: 'system',
           content:
-            'You are an expert resume writer. Write concise, impactful professional summaries. No fluff. Focus on measurable achievements and specific skills.',
+            'You are an expert resume writer. You write short, specific professional summaries using only the facts you are given. ' +
+            'You never invent numbers, employers, tools, team sizes or results.',
         },
         {
           role: 'user',
-          content: `Write a professional summary for a ${position} with ${experience}+ years of experience.\n\nSkills: ${skills}\n\nRules:\n- 3-4 sentences, max 80 words\n- Third person, no "I"\n- Lead with strongest qualification\n- Include specific technologies/skills\n- End with value proposition`,
+          content:
+            `Write a professional summary for this person, targeting the role: ${position}.\n\n` +
+            (years ? `Years of experience: ${years}\n` : '') +
+            (facts.summary ? `Their current summary (keep what is true and specific, improve the wording):\n${facts.summary}\n\n` : '') +
+            (facts.experience ? `Their experience:\n${facts.experience}\n\n` : '') +
+            (facts.skills ? `Skills: ${facts.skills}\n\n` : '') +
+            'Rules:\n' +
+            '- 2 to 3 sentences, under 420 characters in total\n' +
+            '- Third person without pronouns, no "I"\n' +
+            '- Lead with the strongest real qualification\n' +
+            '- Use only facts stated above; you may reuse numbers that appear above, never add new ones\n' +
+            (years ? '' : '- Do not state a number of years of experience\n') +
+            '- Return only the summary text',
         },
       ],
-      max_completion_tokens: 200,
-      temperature: 0.7,
+      max_completion_tokens: 220,
+      temperature: 0.5,
     });
 
-    return this._getResponse(response);
+    return this._fitLength(this._getResponse(response).replace(/^["\s]+|["\s]+$/g, ''), 500);
   }
 
   async enhanceExperience(experience) {
+    const current = (Array.isArray(experience?.description)
+      ? experience.description
+      : String(experience?.description || '').split('\n'))
+      .map((b) => String(b || '').replace(/^[-•*\s]+/, '').trim())
+      .filter(Boolean);
+    // Keep the user's own bullet count. With nothing written yet, draft 3
+    // short duty-style bullets the user can then make specific.
+    const count = current.length ? Math.min(current.length, 8) : 3;
+
     const response = await this.client.chat.completions.create({
       model: this.model,
       response_format: { type: 'json_object' },
@@ -93,28 +113,38 @@ class OpenAIService {
         {
           role: 'system',
           content:
-            'You are an expert resume writer. Transform job descriptions into achievement-focused bullet points. Always respond with a JSON array of strings.',
+            'You are an expert resume writer. You rewrite bullet points so they are clear and lead with impact, ' +
+            'using only the facts the person gave. You never invent numbers, percentages, money, team sizes, tools, ' +
+            'clients or results. Respond with JSON {"bullets": [...]}.',
         },
         {
           role: 'user',
-          content: `Improve these bullet points for: ${experience.position || 'Role'} at ${experience.company || 'Company'}\n\nCurrent:\n${(Array.isArray(experience.description) ? experience.description : []).join('\n') || 'No description provided'}\n\nRules:\n- Return exactly 4 bullet points as a JSON array\n- Start each with a strong action verb\n- Add metrics/numbers where possible (%, $, team size)\n- Focus on impact and results, not duties\n- Keep each under 25 words`,
+          content:
+            `Role: ${experience?.position || 'Role'} at ${experience?.company || 'Company'}\n\n` +
+            (current.length ? `Current bullets:\n${current.map((b) => `- ${b}`).join('\n')}` : 'No bullets written yet.') +
+            '\n\nRules:\n' +
+            `- Return exactly ${count} bullets${current.length ? ', one rewrite per current bullet, in the same order' : ''}\n` +
+            '- Start each with a strong action verb\n' +
+            '- Keep every number, tool and fact that is already there\n' +
+            '- Do not add any number, percentage, amount, team size, tool or outcome that is not in the current bullets\n' +
+            '- Under 25 words each',
         },
       ],
-      max_completion_tokens: 400,
-      temperature: 0.7,
+      max_completion_tokens: 600,
+      temperature: 0.4,
     });
 
     const content = this._getResponse(response);
-    const parsed = this._safeJsonArrayParse(content);
-    if (parsed && Array.isArray(parsed)) return parsed;
-
-    // Fallback: parse as newline-separated text
-    return content
-      .split('\n')
-      .filter((line) => line.trim())
-      .map((line) => line.replace(/^[-•\d.]\s*/, '').trim())
-      .filter(Boolean)
-      .slice(0, 4);
+    const parsed = this._safeJsonParse(content, null);
+    let bullets = Array.isArray(parsed?.bullets) ? parsed.bullets : this._safeJsonArrayParse(content);
+    if (!Array.isArray(bullets)) {
+      bullets = content
+        .split('\n')
+        .map((line) => line.replace(/^[-•\d.]\s*/, '').trim())
+        .filter(Boolean);
+    }
+    bullets = bullets.map((b) => String(b || '').trim()).filter(Boolean).slice(0, count);
+    return bullets.length ? bullets : current;
   }
 
   async generateCoverLetter(resume, jobDescription) {
@@ -136,7 +166,7 @@ class OpenAIService {
         },
         {
           role: 'user',
-          content: `Write a cover letter.\n\nCandidate: ${name}\nCurrent role: ${position}\nSkills: ${skills}\nExperience: ${this._calculateYears(resume)} years\n\nJob Description:\n${jobDescription}\n\nRules:\n- 3 paragraphs max\n- Under 250 words\n- Reference specific requirements from the job description\n- Highlight matching skills and experience\n- Professional but warm tone\n- Do not include addresses or date headers`,
+          content: `Write a cover letter.\n\nCandidate: ${name}\nCurrent role: ${position}\nSkills: ${skills}\n${this._calculateYears(resume) ? `Experience: ${this._calculateYears(resume)} years\n` : ''}${this._resumeFacts(resume).experience ? `Work history:\n${this._resumeFacts(resume).experience}\n` : ''}\nJob Description:\n${jobDescription}\n\nRules:\n- Use only facts from the candidate details above; never invent numbers, employers or results\n- 3 paragraphs max\n- Under 250 words\n- Reference specific requirements from the job description\n- Highlight matching skills and experience\n- Professional but warm tone\n- Do not include addresses or date headers`,
         },
       ],
       max_completion_tokens: 500,
@@ -147,9 +177,8 @@ class OpenAIService {
   }
 
   async suggestSkills(resume, jobDescription) {
-    const currentSkills = Array.isArray(resume.skills)
-      ? resume.skills.join(', ')
-      : Object.values(resume.skills || {}).flat().join(', ');
+    const facts = this._resumeFacts(resume);
+    const have = new Set(facts.skillList.map((k) => k.toLowerCase()));
 
     const response = await this.client.chat.completions.create({
       model: this.model,
@@ -158,19 +187,41 @@ class OpenAIService {
         {
           role: 'system',
           content:
-            'You are a career advisor. Suggest relevant skills based on job descriptions. Always respond with valid JSON.',
+            'You are a career advisor. You suggest skills for a resume. First pick skills the person\'s own resume text ' +
+            'shows they use but has not listed; then add skills the target role usually expects. Always respond with valid JSON.',
         },
         {
           role: 'user',
-          content: `Suggest skills to add based on this job description.\n\nJob: ${jobDescription}\n\nCurrent skills: ${currentSkills}\n\nReturn JSON: {"technical": ["skill1", "skill2"], "soft": ["skill1", "skill2"]}\n- Only suggest skills NOT already listed\n- Max 5 technical, 3 soft\n- Be specific (e.g., "React" not "frontend")`,
+          content:
+            `Target: ${jobDescription}\n\n` +
+            (facts.summary ? `Summary:\n${facts.summary}\n\n` : '') +
+            (facts.experience ? `Experience:\n${facts.experience}\n\n` : '') +
+            `Skills already listed: ${facts.skills || 'none'}\n\n` +
+            'Return JSON: {"technical": ["skill1", "skill2"], "soft": ["skill1", "skill2"]}\n' +
+            '- Only skills NOT already listed\n' +
+            '- Put skills named in the summary or experience first\n' +
+            '- Max 6 technical, 3 soft\n' +
+            '- Be specific and use the usual spelling (e.g. "React", "PostgreSQL", not "frontend")',
         },
       ],
       max_completion_tokens: 300,
-      temperature: 0.5,
+      temperature: 0.3,
     });
 
     const content = this._getResponse(response);
-    return this._safeJsonParse(content, { technical: [], soft: [] });
+    const parsed = this._safeJsonParse(content, { technical: [], soft: [] });
+    const clean = (list) => {
+      const out = [];
+      (Array.isArray(list) ? list : []).forEach((k) => {
+        const v = String(k || '').trim();
+        if (v && !have.has(v.toLowerCase())) {
+          have.add(v.toLowerCase());
+          out.push(v);
+        }
+      });
+      return out;
+    };
+    return { technical: clean(parsed.technical), soft: clean(parsed.soft) };
   }
 
   // Tailoring lives in tailorService: it scores first with the real engine,
@@ -515,20 +566,81 @@ Return JSON:
     return parsed;
   }
 
+  /** Accepts both the client's snake_case and older camelCase resume shapes. */
+  _workList(resume) {
+    const list = resume?.work_experience || resume?.workExperience;
+    return Array.isArray(list) ? list.filter(Boolean) : [];
+  }
+
+  /**
+   * Whole years from the earliest start date to today (or the latest end
+   * date). Returns null when no start date can be read, so prompts leave the
+   * number out instead of claiming "1 year".
+   */
   _calculateYears(resume) {
-    if (!resume.workExperience?.length) return 1;
-    try {
-      const sorted = [...resume.workExperience].sort(
-        (a, b) => new Date(a.startDate) - new Date(b.startDate)
-      );
-      const first = new Date(sorted[0].startDate);
-      const last = sorted[sorted.length - 1].current
-        ? new Date()
-        : new Date(sorted[sorted.length - 1].endDate);
-      return Math.max(1, Math.round((last - first) / (365.25 * 24 * 60 * 60 * 1000)));
-    } catch {
-      return 1;
-    }
+    const parse = (v) => {
+      if (!v) return null;
+      const s = String(v).trim();
+      // "2021-01" and "2021" are not reliably parsed by Date in every runtime.
+      let m = s.match(/^(\d{4})(?:-(\d{1,2}))?/);
+      if (m) return new Date(Number(m[1]), m[2] ? Number(m[2]) - 1 : 0, 1);
+      const d = new Date(s);
+      return Number.isNaN(d.getTime()) ? null : d;
+    };
+    const jobs = this._workList(resume);
+    let first = null;
+    let last = null;
+    jobs.forEach((j) => {
+      const start = parse(j.start_date || j.startDate);
+      if (!start) return;
+      const isCurrent = j.current || j.is_current || /present|current/i.test(String(j.end_date || j.endDate || ''));
+      const end = isCurrent ? new Date() : parse(j.end_date || j.endDate) || start;
+      if (!first || start < first) first = start;
+      if (!last || end > last) last = end;
+    });
+    if (!first) return null;
+    const years = Math.floor((last - first) / (365.25 * 24 * 60 * 60 * 1000));
+    return years >= 1 ? years : null;
+  }
+
+  /** The resume facts the writing prompts are allowed to use. */
+  _resumeFacts(resume) {
+    const skillList = (Array.isArray(resume?.skills)
+      ? resume.skills
+      : Object.values(resume?.skills || {}).flat())
+      .map((k) => (typeof k === 'string' ? k : k?.name || ''))
+      .map((k) => String(k).trim())
+      .filter(Boolean);
+    const jobs = this._workList(resume);
+    const experience = jobs
+      .slice(0, 4)
+      .map((j) => {
+        const bullets = (Array.isArray(j.description) ? j.description : String(j.description || '').split('\n'))
+          .map((b) => String(b || '').replace(/^[-•*\s]+/, '').trim())
+          .filter(Boolean)
+          .slice(0, 5);
+        const head = [j.position, j.company].filter(Boolean).join(' at ');
+        return [head && `- ${head}`, ...bullets.map((b) => `  • ${b}`)].filter(Boolean).join('\n');
+      })
+      .filter(Boolean)
+      .join('\n')
+      .slice(0, 3000);
+    const pi = resume?.personal_info || resume?.personalInfo || {};
+    return {
+      position: jobs[0]?.position || pi.job_title || pi.jobTitle || '',
+      summary: String(resume?.summary || '').trim().slice(0, 1200),
+      experience,
+      skills: skillList.join(', '),
+      skillList,
+    };
+  }
+
+  /** Trim to a character limit at a sentence end, so the result fits the field. */
+  _fitLength(text, max) {
+    if (text.length <= max) return text;
+    const cut = text.slice(0, max);
+    const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('.'));
+    return end > max * 0.5 ? cut.slice(0, end + 1) : cut.replace(/\s+\S*$/, '').replace(/[,;:\s]+$/, '') + '.';
   }
 }
 

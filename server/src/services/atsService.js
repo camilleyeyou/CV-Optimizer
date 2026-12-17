@@ -24,6 +24,36 @@ function getSupabase() {
   return _supabase;
 }
 
+// Words that make a phrase a job title ("senior full stack engineer") rather
+// than a skill a resume can show.
+const SENIORITY = /\b(senior|sr|junior|jr|lead|staff|principal|head|chief|intern|mid-level|entry-level)\b/i;
+const ROLE_NOUN = /\b(engineer|developer|manager|designer|analyst|specialist|consultant|architect|scientist|administrator|director|officer|associate|coordinator)s?\b/i;
+
+/**
+ * Tidy model-extracted keywords: drop job titles, strip "5+ years of"
+ * prefixes so the skill itself is matched, and drop long sentences.
+ * Applied to cached lists too, so old cache rows get the same treatment.
+ */
+function cleanKeywords(list) {
+  const seen = new Set();
+  const out = [];
+  (list || []).forEach((k) => {
+    let s = String(k || '').trim().toLowerCase();
+    s = s
+      .replace(/^\d+\s*\+?\s*(?:-\s*\d+\s*)?(?:years?|yrs?)\b\s*(?:of\s+)?(?:professional\s+)?(?:experience\s*)?(?:(?:in|with|using)\s+)?/i, '')
+      .replace(/\s+experience$/i, '')
+      .trim();
+    if (!s || /\d+\s*\+?\s*(?:years?|yrs?)\b/.test(s)) return;
+    if (SENIORITY.test(s) && ROLE_NOUN.test(s)) return;
+    if (s.split(/\s+/).length > 5) return;
+    if (!seen.has(s)) {
+      seen.add(s);
+      out.push(s);
+    }
+  });
+  return out;
+}
+
 class ATSService {
   constructor() {
     this.client = new OpenAI({
@@ -94,7 +124,8 @@ class ATSService {
         .eq('jd_hash', jdHash)
         .single();
       if (data && Array.isArray(data.keywords) && data.keywords.length) {
-        return data.keywords;
+        const cleaned = cleanKeywords(data.keywords);
+        if (cleaned.length) return cleaned;
       }
     } catch {
       // Cache miss / table unavailable — fall through to extraction.
@@ -110,7 +141,10 @@ class ATSService {
         messages: [
           {
             role: 'system',
-            content: 'Extract only the explicit skills and requirements a recruiter would screen for. Return JSON {"keywords":[...]}. No duplicates, no fluff.',
+            content:
+              'Extract only the explicit skills and requirements a recruiter would screen for. Return JSON {"keywords":[...]}. ' +
+              'Each keyword is a skill, tool, method or qualification of one to four words, without years of experience. ' +
+              'Leave out the job title, seniority level, location, company name and pay. No duplicates, no fluff.',
           },
           { role: 'user', content: jd.slice(0, 8000) },
         ],
@@ -135,8 +169,9 @@ class ATSService {
         keywords.push(s);
       }
     }
-    if (!keywords.length) return null;
-    const finalKeywords = keywords.slice(0, 30);
+    const usable = cleanKeywords(keywords);
+    if (!usable.length) return null;
+    const finalKeywords = usable.slice(0, 30);
 
     // 3. Persist for reproducibility on subsequent calls (non-fatal on error).
     try {
@@ -624,3 +659,4 @@ Extract and optimize ALL information from the original resume. Fill in every fie
 }
 
 module.exports = new ATSService();
+module.exports.cleanKeywords = cleanKeywords;

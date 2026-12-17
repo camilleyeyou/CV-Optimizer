@@ -22,6 +22,19 @@ const {
 const { normalizeResume } = require('./resumeNormalizer');
 const pdfService = require('./pdfService');
 
+/** A link only when the value is a real web address, not a bare word like "LinkedIn". */
+function webHref(value) {
+  const raw = String(value || '').trim();
+  const full = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  try {
+    const u = new URL(full);
+    return u.hostname.includes('.') ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
+
 // Word cannot embed the PDF's Noto faces, so each family maps to a font every
 // copy of Word and Google Docs has, with the same serif/sans character.
 const WORD_FONT = { sans: 'Calibri', serif: 'Cambria' };
@@ -175,11 +188,11 @@ class DocxService {
     if (p.phone) items.push({ label: p.phone });
     if (p.location) items.push({ label: p.location });
     if (p.linkedin) {
-      const url = p.linkedin.startsWith('http') ? p.linkedin : `https://${p.linkedin}`;
+      const url = webHref(p.linkedin);
       items.push({ label: p.linkedin, url });
     }
     if (p.website) {
-      const url = p.website.startsWith('http') ? p.website : `https://${p.website}`;
+      const url = webHref(p.website);
       items.push({ label: p.website, url });
     }
     return items;
@@ -501,12 +514,12 @@ class DocxService {
               children: [this._run('projectName', t, proj.name)],
             }));
             if (proj.url) {
-              const url = proj.url.startsWith('http') ? proj.url : `https://${proj.url}`;
+              const url = webHref(proj.url);
               // Printed as typed: recruiters and ATS parsers read the text, not the link.
-              const text = proj.url;
+              const run = this._run('projectUrl', t, proj.url);
               out.push(P({
                 spacing: { after: 20 },
-                children: [new ExternalHyperlink({ link: url, children: [this._run('projectUrl', t, text)] })],
+                children: [url ? new ExternalHyperlink({ link: url, children: [run] }) : run],
               }));
             }
             if (proj.description) out.push(P({ spacing: { after: 20 }, children: [this._run('projectDescription', t, proj.description)] }));

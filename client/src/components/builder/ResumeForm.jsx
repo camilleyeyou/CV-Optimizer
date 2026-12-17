@@ -23,6 +23,14 @@ const ResumeForm = () => {
   const { resumeData, updateField } = useResume();
   const [openSections, setOpenSections] = useState(['personal', 'summary']);
   const [aiLoading, setAiLoading] = useState({});
+  // What an AI button replaced, so one tap puts it back. An entry is dropped
+  // as soon as the user edits that field by hand.
+  const [undo, setUndo] = useState({});
+  const clearUndo = (key) => setUndo((u) => {
+    if (!(key in u)) return u;
+    const { [key]: _drop, ...rest } = u;
+    return rest;
+  });
 
   const toggleSection = (id) => {
     setOpenSections((prev) =>
@@ -39,6 +47,7 @@ const ResumeForm = () => {
 
   // Summary
   const updateSummary = (value) => {
+    clearUndo('summary');
     updateField('summary', value);
   };
 
@@ -60,22 +69,27 @@ const ResumeForm = () => {
   };
 
   const updateExperience = (index, key, value) => {
+    if (key === 'description') clearUndo(`exp_${index}`);
     const exp = [...resumeData.work_experience];
     exp[index] = { ...exp[index], [key]: value };
     updateField('work_experience', exp);
   };
 
   const removeExperience = (index) => {
+    // Indexes shift after a removal, so no job's undo can still be trusted.
+    setUndo((u) => ('summary' in u ? { summary: u.summary } : {}));
     updateField('work_experience', resumeData.work_experience.filter((_, i) => i !== index));
   };
 
   const addBullet = (expIndex) => {
+    clearUndo(`exp_${expIndex}`);
     const exp = [...resumeData.work_experience];
     exp[expIndex] = { ...exp[expIndex], description: [...(exp[expIndex].description || []), ''] };
     updateField('work_experience', exp);
   };
 
   const updateBullet = (expIndex, bulletIndex, value) => {
+    clearUndo(`exp_${expIndex}`);
     const exp = [...resumeData.work_experience];
     const desc = [...exp[expIndex].description];
     desc[bulletIndex] = value;
@@ -84,6 +98,7 @@ const ResumeForm = () => {
   };
 
   const removeBullet = (expIndex, bulletIndex) => {
+    clearUndo(`exp_${expIndex}`);
     const exp = [...resumeData.work_experience];
     exp[expIndex] = {
       ...exp[expIndex],
@@ -205,9 +220,11 @@ const ResumeForm = () => {
   const handleAISummary = async () => {
     setAiLoading((prev) => ({ ...prev, summary: true }));
     try {
+      const previous = resumeData.summary || '';
       const result = await generateSummary(resumeData, resumeData.personal_info?.job_title);
       updateField('summary', result.summary);
-      toast.success('Summary generated!');
+      setUndo((u) => ({ ...u, summary: previous }));
+      toast.success('Summary written. Check it reads true for you.');
     } catch (err) {
       toast.error('Failed to generate summary');
     } finally {
@@ -223,11 +240,13 @@ const ResumeForm = () => {
     }
     setAiLoading((prev) => ({ ...prev, [`exp_${index}`]: true }));
     try {
+      const previous = exp.description || [];
       const result = await enhanceExperience(exp);
       const updated = [...resumeData.work_experience];
       updated[index] = { ...updated[index], description: result.enhancedDescription };
       updateField('work_experience', updated);
-      toast.success('Bullets enhanced!');
+      setUndo((u) => ({ ...u, [`exp_${index}`]: previous }));
+      toast.success('Bullets rewritten. Check each one is true.');
     } catch (err) {
       toast.error('Failed to enhance experience');
     } finally {
@@ -354,6 +373,17 @@ const ResumeForm = () => {
                       >
                         {aiLoading.summary ? <>Generating...</> : <><Sparkles size={12} /> AI Write</>}
                       </button>
+                      {'summary' in undo && (
+                        <button
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => {
+                            updateField('summary', undo.summary);
+                            clearUndo('summary');
+                          }}
+                        >
+                          Undo
+                        </button>
+                      )}
                     </div>
                     <textarea id="sum-professional-summary" aria-describedby="sum-count" className="form-textarea" rows={4} value={resumeData.summary || ''} onChange={(e) => updateSummary(e.target.value)} placeholder="Results-driven professional with 5+ years of experience delivering measurable results and leading teams..." />
                     <span className="form-hint" id="sum-count">{(resumeData.summary || '').length}/500 characters</span>
@@ -412,6 +442,19 @@ const ResumeForm = () => {
                           >
                             {aiLoading[`exp_${i}`] ? <>Enhancing...</> : <><Sparkles size={12} /> AI Enhance</>}
                           </button>
+                          {`exp_${i}` in undo && (
+                            <button
+                              className="btn btn-ghost btn-sm"
+                              onClick={() => {
+                                const exps = [...resumeData.work_experience];
+                                exps[i] = { ...exps[i], description: undo[`exp_${i}`] };
+                                updateField('work_experience', exps);
+                                clearUndo(`exp_${i}`);
+                              }}
+                            >
+                              Undo
+                            </button>
+                          )}
                         </div>
                         <div role="group" aria-labelledby={`exp-${i}-bullets-label`}>
                           {(exp.description || []).map((bullet, bi) => (
@@ -573,8 +616,8 @@ const ResumeForm = () => {
                 <div className="section-fields">
                   {(resumeData.languages || []).map((lang, i) => (
                     <div key={i} className="repeater-item-inline">
-                      <input className="form-input" value={lang.name || ''} onChange={(e) => updateLanguage(i, 'name', e.target.value)} placeholder="English" />
-                      <select className="form-select" value={lang.proficiency || 'Professional'} onChange={(e) => updateLanguage(i, 'proficiency', e.target.value)}>
+                      <input className="form-input" aria-label={`Language ${i + 1}`} value={lang.name || ''} onChange={(e) => updateLanguage(i, 'name', e.target.value)} placeholder="English" />
+                      <select className="form-select" aria-label={`Language ${i + 1} level`} value={lang.proficiency || 'Professional'} onChange={(e) => updateLanguage(i, 'proficiency', e.target.value)}>
                         <option value="Native">Native</option>
                         <option value="Fluent">Fluent</option>
                         <option value="Professional">Professional</option>

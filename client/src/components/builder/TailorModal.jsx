@@ -76,6 +76,16 @@ const TailorModal = ({ open, onClose, initialJobDescription = '' }) => {
     setAccepted({});
   };
 
+  // Keywords come back lowercase; use the job post's own spelling
+  // ("PostgreSQL", not "postgresql") wherever it appears there.
+  const displayCase = (keyword) => {
+    const k = String(keyword || '');
+    const escaped = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const m = jobDescription.match(new RegExp(`(?<![\\w])${escaped}(?![\\w])`, 'i'));
+    if (m) return m[0];
+    return k === k.toLowerCase() ? k.charAt(0).toUpperCase() + k.slice(1) : k;
+  };
+
   const toggleExtra = (keyword) => {
     setExtraKeywords((prev) => ({ ...prev, [keyword]: !prev[keyword] }));
   };
@@ -85,7 +95,7 @@ const TailorModal = ({ open, onClose, initialJobDescription = '' }) => {
 
     const acceptedIds = new Set(Object.keys(accepted).filter((k) => accepted[k]));
     const changes = (result.changes || []).filter((c) => acceptedIds.has(c.id));
-    const extras = Object.keys(extraKeywords).filter((k) => extraKeywords[k]);
+    const extras = Object.keys(extraKeywords).filter((k) => extraKeywords[k]).map(displayCase);
 
     if (changes.length === 0 && extras.length === 0) {
       toast.error('Select at least one change to apply');
@@ -146,7 +156,13 @@ const TailorModal = ({ open, onClose, initialJobDescription = '' }) => {
   const applyCount = acceptedCount + extraCount;
   const totalChanges = result?.changes?.length || 0;
   const hasBefore = typeof result?.score_before === 'number';
-  const gain = hasBefore ? result.score - result.score_before : 0;
+  // Ticking a keyword the user confirms adds roughly points_per_keyword; show
+  // that straight away so the number moves with their picks.
+  const pickBonus = extraCount > 0 && result?.points_per_keyword > 0
+    ? Math.round(extraCount * result.points_per_keyword)
+    : 0;
+  const shownScore = result ? Math.min(100, result.score + pickBonus) : 0;
+  const gain = hasBefore ? shownScore - result.score_before : 0;
   const stillMissing = result?.still_missing || [];
   const scoreBand = (v) => (v >= 80 ? 'high' : v >= 60 ? 'mid' : 'low');
 
@@ -196,28 +212,30 @@ const TailorModal = ({ open, onClose, initialJobDescription = '' }) => {
 
         {result && !loading && (
           <div className="tailor-results">
-            <div className="tailor-score-bar" data-band={scoreBand(result.score)}>
+            <div className="tailor-score-bar" data-band={scoreBand(shownScore)}>
               <div className="tailor-score-info">
                 <span className="tailor-score-label">
-                  {hasBefore ? 'ATS score with all changes' : 'ATS Match Score'}
+                  {pickBonus > 0
+                    ? 'ATS score with your picks (about)'
+                    : hasBefore ? 'ATS score with all changes' : 'ATS Match Score'}
                 </span>
                 <span className="tailor-score-value">
                   {hasBefore && (
                     <span className="tailor-score-before">{result.score_before} → </span>
                   )}
-                  {result.score}/100
+                  {shownScore}/100
                   {hasBefore && gain > 0 && <span className="tailor-score-gain">+{gain}</span>}
                 </span>
               </div>
               <div
                 className="tailor-score-track"
                 role="img"
-                aria-label={hasBefore ? `Score goes from ${result.score_before} to ${result.score} out of 100` : `Score ${result.score} out of 100`}
+                aria-label={hasBefore ? `Score goes from ${result.score_before} to ${shownScore} out of 100` : `Score ${shownScore} out of 100`}
               >
                 {hasBefore && (
                   <div className="tailor-score-fill tailor-score-fill-before" style={{ width: `${result.score_before}%` }} />
                 )}
-                <div className="tailor-score-fill" style={{ width: `${result.score}%` }} />
+                <div className="tailor-score-fill" style={{ width: `${shownScore}%` }} />
               </div>
               {hasBefore && (
                 <p className="tailor-score-note">
@@ -293,7 +311,7 @@ const TailorModal = ({ open, onClose, initialJobDescription = '' }) => {
                         onClick={() => toggleExtra(keyword)}
                       >
                         {extraKeywords[keyword] ? <Check size={12} aria-hidden="true" /> : <Plus size={12} aria-hidden="true" />}
-                        {keyword}
+                        {displayCase(keyword)}
                       </button>
                     ))}
                   </div>
