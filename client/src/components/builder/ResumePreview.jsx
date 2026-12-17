@@ -6,6 +6,7 @@ import {
 import { templateVars, ensurePreviewCss } from '../../config/previewTheme';
 import usePagination, { ptToPx } from './usePagination';
 import { Mail, Phone, MapPin, Globe, Linkedin } from 'lucide-react';
+import { normalizeResume } from '../../config/normalizeResume';
 import './preview.css';
 
 const formatDate = (dateStr) => {
@@ -85,9 +86,13 @@ const ResumePreview = ({
   ensurePreviewCss();
 
   const ctx = useResumeOptional();
-  const data = dataProp || ctx?.resumeData || {};
-  const p = data.personal_info || {};
-  const tpl = getTemplate(templateId || data.template);
+  const rawData = dataProp || ctx?.resumeData || {};
+  // Same clean-up the PDF and Word renderers run, so a CV saved with bullets
+  // as one string, skills as objects or a phone number as a number shows on
+  // screen exactly as it will download (and never crashes the preview).
+  const data = useMemo(() => normalizeResume(rawData), [rawData]);
+  const p = data.personal_info;
+  const tpl = getTemplate(templateId || rawData.template);
   const layout = getLayout(tpl.archetype);
 
   const styleVars = useMemo(() => templateVars(tpl), [tpl]);

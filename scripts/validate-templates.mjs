@@ -140,7 +140,14 @@ for (const tpl of templates) {
       .filter((x) => x.at >= 0)
       .sort((a, b) => a.at - b.at)
       .map((x) => x.key);
-    const expected = spec.sectionOrder.filter((k) => seen.includes(k));
+    // Sidebar templates put skills and languages in the left column, which
+    // Word reads before the main column, exactly as the PDF lays them out.
+    const SIDEBAR = ['skills', 'languages'];
+    const declared = spec.archetype === 'sidebar'
+      ? [...spec.sectionOrder.filter((k) => SIDEBAR.includes(k)),
+        ...spec.sectionOrder.filter((k) => !SIDEBAR.includes(k))]
+      : spec.sectionOrder;
+    const expected = declared.filter((k) => seen.includes(k));
     docxResults[tpl.id] = {
       bytes: buf.length, missing, scripts, order: seen, expectedOrder: expected,
     };

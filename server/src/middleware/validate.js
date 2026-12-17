@@ -100,11 +100,12 @@ const validateTranslateResume = [
 ];
 
 // PDF route validators
-const validTemplates = [
-  'modern', 'professional', 'minimal', 'creative', 'technical', 'executive',
-  'elegant', 'startup', 'academic', 'nordic', 'bold', 'gradient',
-  'compact', 'sidebar', 'infographic', 'dark', 'classic',
-];
+// Every template id in the shared registry. Kept in sync automatically: a
+// hand-written list here once fell behind the registry and rejected the five
+// newest templates (ats-max, academic-cv, europass, creative-serif, tech-grid)
+// with "Invalid template", so their downloads never worked.
+const { listTemplates } = require('../templateRegistry');
+const validTemplates = listTemplates().map((t) => t.id);
 
 const validatePDF = [
   body('resumeData').isObject().withMessage('Resume data is required'),

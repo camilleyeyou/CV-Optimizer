@@ -3,6 +3,7 @@ const {
   getTemplate, getPage, getLayout, getSpacing, getType, getSeparators,
 } = require('../templateRegistry');
 const fonts = require('./fontService');
+const { normalizeResume } = require('./resumeNormalizer');
 
 const SIDEBAR_SECTIONS = ['skills', 'languages'];
 
@@ -11,9 +12,11 @@ const SP = getSpacing();
 const SEP = getSeparators();
 
 class PDFService {
-  async generatePDF(resume, template = 'modern') {
+  async generatePDF(rawResume, template = 'modern') {
     return new Promise((resolve, reject) => {
       try {
+        // Saved resumes come in several shapes; render one.
+        const resume = normalizeResume(rawResume);
         const spec = getTemplate(template);
         const theme = this._buildTheme(spec);
         const layout = getLayout(spec.archetype);
