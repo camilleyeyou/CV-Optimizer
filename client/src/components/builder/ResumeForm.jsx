@@ -277,8 +277,8 @@ const ResumeForm = () => {
             aria-controls={`section-${id}`}
           >
             <div className="section-header-left">
-              <Icon size={16} />
-              <span>{label}</span>
+              <span className="section-icon"><Icon size={16} aria-hidden="true" /></span>
+              <span className="section-label">{label}</span>
               {id === 'experience' && resumeData.work_experience?.length > 0 && (
                 <span className="section-count">{resumeData.work_experience.length}</span>
               )}
@@ -289,7 +289,9 @@ const ResumeForm = () => {
                 <span className="section-count">{resumeData.skills.length}</span>
               )}
             </div>
-            {isOpen(id) ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+            <span className="section-chevron">
+              {isOpen(id) ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
+            </span>
           </button>
 
           {isOpen(id) && (

@@ -1,42 +1,11 @@
 /* Job tracker. Composes the design system; owns no raw colour values. */
 
-.tk {
-  width: 100%;
-  max-width: var(--container-wide);
-  min-height: calc(100vh - var(--header-height));
-  margin-inline: auto;
-  padding: var(--space-10) var(--gutter) var(--space-16);
-}
-
-/* --- Header --------------------------------------------------------------- */
-
-.tk-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  margin-bottom: var(--space-7);
-}
-
-.tk-title {
-  font-family: var(--font-display);
-  font-size: var(--text-3xl);
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
-  letter-spacing: var(--tracking-display);
-  color: var(--text-primary);
-}
-
-.tk-sub {
-  margin-top: var(--space-2);
-  max-width: var(--measure);
-  font-size: var(--text-sm);
-  color: var(--text-tertiary);
-}
+/* Page shell comes from .app-page / .page-head (primitives.css). */
+.tk { min-height: calc(100vh - var(--header-height)); }
 
 @media (max-width: 560px) {
-  .tk-head > .btn { width: 100%; }
+  .tk-head .page-head-actions,
+  .tk-head .page-head-actions > .btn { width: 100%; }
 }
 
 .tk-empty {
@@ -51,7 +20,8 @@
 .tk-board {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(248px, 1fr);
+  /* Five stages fit across the 1120px page; narrower screens scroll sideways. */
+  grid-auto-columns: minmax(200px, 1fr);
   gap: var(--space-4);
   align-items: start;
   /* The board is the one place a sideways scroll is right: columns are a fixed
@@ -64,13 +34,22 @@
 /* With nothing to show, the columns are scene-setting rather than a workspace. */
 .tk-board[data-empty] { opacity: 0.5; pointer-events: none; }
 
+@media (max-width: 640px) {
+  .tk-board { grid-auto-columns: minmax(232px, 82%); scroll-snap-type: x mandatory; }
+  .tk-col { scroll-snap-align: start; }
+}
+
+/* A slate well per stage with a thin stage-coloured rule on top; the white
+   cards sit inside it. --tk-stage is set per column in Tracker.jsx. */
 .tk-col {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   min-height: 180px;
   padding: var(--space-3);
-  background: var(--surface-base);
+  background: var(--surface-inset);
   border: 1px solid var(--border-subtle);
+  border-top: 3px solid var(--tk-stage, var(--border-strong));
   border-radius: var(--radius-xl);
 }
 
@@ -82,10 +61,11 @@
 }
 
 .tk-dot {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   flex-shrink: 0;
   border-radius: 50%;
+  background: var(--tk-stage, var(--text-tertiary));
 }
 
 .tk-col-label {
@@ -104,8 +84,9 @@
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   text-align: center;
-  color: var(--text-tertiary);
-  background: var(--surface-inset);
+  color: var(--text-secondary);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-full);
 }
 
@@ -142,13 +123,29 @@
 }
 
 .tk-card-company {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
   color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* Stage dot on each card, so a card still says where it stands when read alone. */
+.tk-card-company::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--tk-stage, var(--text-tertiary));
 }
 
 .tk-card-role {
   margin-top: 1px;
+  overflow-wrap: anywhere;
   font-size: var(--text-xs);
   color: var(--text-secondary);
 }
@@ -211,16 +208,16 @@
   font-weight: var(--weight-medium);
   color: var(--text-tertiary);
   background: none;
-  border: 1px dashed var(--border-default);
+  border: 1px dashed var(--border-strong);
   border-radius: var(--radius-lg);
   cursor: pointer;
   transition: var(--transition-colors);
 }
 
 .tk-add:hover {
-  color: var(--text-primary);
+  color: var(--accent-fg);
   border-color: var(--border-accent);
-  background: var(--surface-hover);
+  background: var(--surface-raised);
 }
 
 @media (pointer: coarse) {

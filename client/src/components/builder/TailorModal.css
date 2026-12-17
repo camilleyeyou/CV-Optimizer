@@ -1,102 +1,116 @@
-/* Tailor Modal - Dark glassmorphic + Diff View */
+/* Tailor dialog — white surface on a light scrim, emerald primary; matches
+   the shared .modal. Includes the before/after diff view. */
 .tailor-overlay {
   position: fixed;
   inset: 0;
   background: var(--surface-scrim);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  z-index: 300;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  z-index: var(--z-modal);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--space-4);
+  padding: var(--gutter);
+  animation: fadeIn var(--duration-fast) var(--ease-standard);
 }
 
 .tailor-modal {
   background: var(--surface-overlay);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-xl);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-overlay);
   width: 100%;
-  max-width: 600px;
-  max-height: 85vh;
+  max-width: 640px;
+  max-height: min(85vh, 760px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  animation: modalIn var(--duration-slow) var(--ease-out);
 }
 
 .tailor-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid var(--border-default);
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  border-bottom: 1px solid var(--border-subtle);
   flex-shrink: 0;
 }
 
 .tailor-header-title {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: var(--text-base);
-  font-weight: 700;
-  color: var(--accent-fg);
+  gap: var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-heading);
+  color: var(--text-primary);
 }
+
+.tailor-header-title > svg { color: var(--accent-fg); }
 
 .tailor-close {
   background: none;
   border: none;
   color: var(--text-tertiary);
   cursor: pointer;
-  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
   border-radius: var(--radius-md);
-  transition: all var(--duration-fast) var(--ease-standard);
+  transition: var(--transition-colors);
 }
 
 .tailor-close:hover {
   color: var(--text-primary);
-  background: var(--surface-inset);
+  background: var(--surface-hover);
 }
+
+.tailor-close:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 /* Input section */
 .tailor-input-section {
-  padding: 1.25rem;
+  padding: var(--space-6);
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-4);
+  overflow-y: auto;
 }
 
 .tailor-desc {
   font-size: var(--text-sm);
   color: var(--text-secondary);
-  line-height: 1.5;
+  line-height: var(--leading-body);
   margin: 0;
 }
 
 .tailor-textarea {
   width: 100%;
-  padding: 0.75rem;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
+  padding: var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
   font-family: inherit;
   font-size: var(--text-sm);
   resize: vertical;
   min-height: 140px;
   background: var(--surface-input);
   color: var(--text-primary);
-  transition: border-color var(--duration-fast) var(--ease-standard);
+  line-height: 1.5;
+  transition: var(--transition-colors);
 }
 
 .tailor-textarea::placeholder {
-  color: var(--text-tertiary);
+  color: var(--text-disabled);
 }
 
 .tailor-textarea:focus {
   outline: none;
-  border-color: var(--accent-fg);
-  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+  border-color: var(--border-accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
 }
 
 .tailor-submit-btn {
@@ -109,10 +123,13 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
-  padding: 3rem 1.25rem;
+  gap: var(--space-4);
+  padding: var(--space-12) var(--space-6);
+  text-align: center;
   color: var(--text-tertiary);
 }
+
+.tailor-loading > svg { color: var(--accent-fg); }
 
 .tailor-loading p {
   font-size: var(--text-sm);
@@ -125,12 +142,13 @@
   flex-direction: column;
   overflow: hidden;
   flex: 1;
+  min-height: 0;
 }
 
 /* Score bar */
 .tailor-score-bar {
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid var(--border-default);
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--border-subtle);
   flex-shrink: 0;
 }
 
@@ -138,23 +156,24 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-2);
 }
 
 .tailor-score-label {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--text-secondary);
 }
 
 .tailor-score-value {
   font-size: var(--text-base);
-  font-weight: 800;
+  font-weight: var(--weight-black);
+  font-variant-numeric: tabular-nums;
 }
 
 .tailor-score-track {
-  height: 6px;
-  background: var(--surface-inset);
+  height: 8px;
+  background: var(--border-default);
   border-radius: var(--radius-full);
   overflow: hidden;
 }
@@ -162,7 +181,11 @@
 .tailor-score-fill {
   height: 100%;
   border-radius: var(--radius-full);
-  transition: width 0.8s ease;
+  transition: width 0.8s var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tailor-score-fill { transition: none; }
 }
 
 /* Changes header */
@@ -170,51 +193,62 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.75rem 1.25rem;
-  border-bottom: 1px solid var(--border-default);
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-6);
+  border-bottom: 1px solid var(--border-subtle);
   flex-shrink: 0;
 }
 
 .tailor-changes-count {
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--text-secondary);
 }
 
 .tailor-changes-actions {
   display: flex;
-  gap: 0.25rem;
+  gap: var(--space-1);
+}
+
+/* Compact buttons ("btn-xs" in the JSX has no shared rule) */
+.tailor-changes-actions .btn-xs {
+  --btn-height: 28px;
+  --btn-px: var(--space-2);
+  --btn-font: var(--text-2xs);
 }
 
 /* Changes list */
 .tailor-changes-list {
   overflow-y: auto;
   flex: 1;
-  padding: 0.5rem;
+  min-height: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-canvas);
 }
 
 .tailor-change {
+  background: var(--surface-raised);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-2);
   overflow: hidden;
-  transition: border-color var(--duration-fast) var(--ease-standard);
+  transition: var(--transition-colors);
 }
 
 .tailor-change.accepted {
-  border-color: var(--success-border);
-  background: var(--success-bg);
+  border-color: var(--accent-border);
 }
 
 .tailor-change.rejected {
-  opacity: 0.6;
+  opacity: 0.65;
 }
 
 .tailor-change-top {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  color: var(--text-tertiary);
   cursor: pointer;
   transition: background var(--duration-fast) var(--ease-standard);
 }
@@ -234,13 +268,15 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: all var(--duration-fast) var(--ease-standard);
+  transition: var(--transition-colors);
 }
 
+.tailor-change-toggle:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
 .tailor-change-toggle.on {
-  background: var(--success-fg);
-  border-color: var(--success-fg);
-  color: white;
+  background: var(--accent-solid);
+  border-color: var(--accent-solid);
+  color: var(--on-accent);
 }
 
 .tailor-change-info {
@@ -250,58 +286,61 @@
 
 .tailor-change-section {
   display: inline-block;
-  font-size: 0.6rem;
-  font-weight: 700;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: var(--tracking-wide);
   color: var(--accent-fg);
   background: var(--accent-bg);
-  padding: 1px 6px;
+  border: 1px solid var(--accent-border);
+  padding: 0 var(--space-2);
   border-radius: var(--radius-full);
-  margin-right: 0.5rem;
+  margin-right: var(--space-2);
 }
 
 .tailor-change-label {
   font-size: var(--text-sm);
   color: var(--text-primary);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 /* Diff view */
 .tailor-change-diff {
-  padding: 0 0.75rem 0.75rem;
+  padding: 0 var(--space-3) var(--space-3);
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .tailor-diff-before,
 .tailor-diff-after {
   border-radius: var(--radius-md);
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   font-size: var(--text-xs);
   line-height: 1.6;
 }
 
 .tailor-diff-before {
   background: var(--error-bg);
-  border-left: 3px solid var(--err-500);
+  border-left: 3px solid var(--error-fg);
 }
 
 .tailor-diff-after {
   background: var(--success-bg);
-  border-left: 3px solid var(--ok-500);
+  border-left: 3px solid var(--success-fg);
 }
 
 .tailor-diff-tag {
   display: inline-block;
-  font-size: 0.6rem;
-  font-weight: 700;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 0.25rem;
-  opacity: 0.6;
+  letter-spacing: var(--tracking-caps);
+  margin-bottom: var(--space-1);
 }
+
+.tailor-diff-before .tailor-diff-tag { color: var(--error-fg); }
+.tailor-diff-after .tailor-diff-tag { color: var(--success-fg); }
 
 .tailor-diff-content {
   color: var(--text-primary);
@@ -314,13 +353,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem 1.25rem;
-  border-top: 1px solid var(--border-default);
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--border-subtle);
   flex-shrink: 0;
 }
 
 /* Mobile */
-@media (max-width: 768px) {
+@media (max-width: 640px) {
   .tailor-overlay {
     padding: 0;
     align-items: flex-end;
@@ -328,7 +368,16 @@
 
   .tailor-modal {
     max-width: 100%;
-    max-height: 90vh;
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    max-height: 92vh;
+    border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
+    animation: sheetIn var(--duration-slow) var(--ease-out);
   }
+
+  .tailor-header,
+  .tailor-input-section,
+  .tailor-score-bar,
+  .tailor-changes-header,
+  .tailor-footer { padding-inline: var(--space-4); }
+
+  .tailor-changes-list { padding-inline: var(--space-3); }
 }

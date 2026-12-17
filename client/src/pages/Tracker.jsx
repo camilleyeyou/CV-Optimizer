@@ -9,12 +9,14 @@ import toast from 'react-hot-toast';
 import Modal from '../components/ui/Modal';
 import './Tracker.css';
 
+// Stage colours are design tokens, so they stay readable on the white cards
+// and follow any future change to the palette.
 const COLUMNS = [
-  { id: 'saved', label: 'Saved', color: '#64748b' },
-  { id: 'applied', label: 'Applied', color: '#3b82f6' },
-  { id: 'interview', label: 'Interview', color: '#f59e0b' },
-  { id: 'offer', label: 'Offer', color: '#22c55e' },
-  { id: 'rejected', label: 'Rejected', color: '#ef4444' },
+  { id: 'saved', label: 'Saved', color: 'var(--text-tertiary)' },
+  { id: 'applied', label: 'Applied', color: 'var(--info-fg)' },
+  { id: 'interview', label: 'Interview', color: 'var(--warning-fg)' },
+  { id: 'offer', label: 'Offer', color: 'var(--accent-solid)' },
+  { id: 'rejected', label: 'Rejected', color: 'var(--error-fg)' },
 ];
 
 const Tracker = () => {
@@ -185,18 +187,18 @@ const Tracker = () => {
 
   if (loading) {
     return (
-      <div className="tk">
-        <header className="tk-head">
+      <div className="app-page tk">
+        <header className="page-head tk-head">
           <div>
-            <h1 className="tk-title">Applications</h1>
-            <p className="tk-sub">Loading…</p>
+            <h1>Job tracker</h1>
+            <p>Loading…</p>
           </div>
         </header>
         <div className="tk-board" aria-busy="true">
           {COLUMNS.map((col) => (
-            <div key={col.id} className="tk-col">
+            <div key={col.id} className="tk-col" style={{ '--tk-stage': col.color }}>
               <div className="tk-col-head">
-                <span className="tk-dot" style={{ background: col.color }} />
+                <span className="tk-dot" aria-hidden="true" />
                 <span className="tk-col-label">{col.label}</span>
               </div>
               <div className="skeleton" style={{ height: 74 }} />
@@ -209,19 +211,21 @@ const Tracker = () => {
   }
 
   return (
-    <div className="tk">
-      <header className="tk-head">
+    <div className="app-page tk">
+      <header className="page-head tk-head">
         <div>
-          <h1 className="tk-title">Applications</h1>
-          <p className="tk-sub">
+          <h1>Job tracker</h1>
+          <p>
             {apps.length === 0
               ? 'Track where every application stands, from applied to offer.'
               : `${apps.length} application${apps.length === 1 ? '' : 's'}. Drag a card to move it.`}
           </p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => openNew()}>
-          <Plus size={16} aria-hidden="true" /> Add application
-        </button>
+        <div className="page-head-actions">
+          <button type="button" className="btn btn-primary" onClick={() => openNew()}>
+            <Plus size={16} aria-hidden="true" /> Add application
+          </button>
+        </div>
       </header>
 
       {apps.length === 0 && (
@@ -247,11 +251,12 @@ const Tracker = () => {
           <div
             key={col.id}
             className="tk-col"
+            style={{ '--tk-stage': col.color }}
             onDragOver={(e) => e.preventDefault()}
             onDrop={() => handleDrop(col.id)}
           >
             <div className="tk-col-head">
-              <span className="tk-dot" style={{ background: col.color }} />
+              <span className="tk-dot" aria-hidden="true" />
               <span className="tk-col-label">{col.label}</span>
               <span className="tk-col-count">{countByStatus(col.id)}</span>
             </div>

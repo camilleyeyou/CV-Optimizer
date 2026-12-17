@@ -184,266 +184,289 @@ const Dashboard = () => {
   const creditsLeft = billing?.credits ?? 0;
   const creditsMax = billing?.max_credits ?? 5;
 
+  const greeting = (() => {
+    const h = new Date().getHours();
+    const part = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+    return firstName ? `${part}, ${firstName}` : part;
+  })();
+
+  const unlimited = isPaid || billing?.credits === -1;
+  const completeCount = resumes.filter((r) => getCompleteness(r) === 100).length;
+
   return (
-    <div className="db">
-      <div className="db-container">
-        {/* ------------------------------------------------ page header --- */}
-        <header className="db-head" data-tour="dashboard-welcome">
-          <div className="db-head-copy">
-            <h1 className="db-title">Your resumes</h1>
-            <p className="db-sub">
-              {loading
-                ? 'Loading your resumes…'
-                : resumes.length === 0
-                  ? `Hi ${displayName}. Pick a template to build your first one.`
-                  : `${resumes.length} resume${resumes.length === 1 ? '' : 's'}. Pick one up where you left off, or start another.`}
-            </p>
-          </div>
+    <div className="app-page db">
+      {/* ------------------------------------------------ page header --- */}
+      <header className="page-head db-head" data-tour="dashboard-welcome">
+        <div className="db-head-copy">
+          <h1>{greeting}</h1>
+          <p>
+            {loading
+              ? 'Loading your resumes…'
+              : resumes.length === 0
+                ? `Hi ${displayName}. Pick a template to build your first one.`
+                : 'Pick up where you left off, or start something for a new job.'}
+          </p>
+        </div>
 
-          <div className="db-head-actions">
-            <input
-              ref={importInputRef}
-              type="file"
-              accept=".pdf"
-              onChange={handleImport}
-              className="sr-only"
-              tabIndex={-1}
-              aria-hidden="true"
-            />
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => pickFile('resume')}
-              disabled={importing}
-              data-loading={(importing && importSource === 'resume') || undefined}
-              data-tour="dashboard-import"
-            >
-              <Upload size={15} aria-hidden="true" /> Import PDF
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => pickFile('linkedin')}
-              disabled={importing}
-              data-loading={(importing && importSource === 'linkedin') || undefined}
-            >
-              <Linkedin size={15} aria-hidden="true" /> LinkedIn PDF
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={handleCreate}
-              data-tour="dashboard-create"
-            >
-              <Plus size={16} aria-hidden="true" /> New resume
-            </button>
-          </div>
-        </header>
+        <div className="page-head-actions db-head-actions">
+          <input
+            ref={importInputRef}
+            type="file"
+            accept=".pdf"
+            onChange={handleImport}
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden="true"
+          />
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => pickFile('resume')}
+            disabled={importing}
+            data-loading={(importing && importSource === 'resume') || undefined}
+            data-tour="dashboard-import"
+          >
+            <Upload size={15} aria-hidden="true" /> Import PDF
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => pickFile('linkedin')}
+            disabled={importing}
+            data-loading={(importing && importSource === 'linkedin') || undefined}
+          >
+            <Linkedin size={15} aria-hidden="true" /> LinkedIn PDF
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={handleCreate}
+            data-tour="dashboard-create"
+          >
+            <Plus size={16} aria-hidden="true" /> New resume
+          </button>
+        </div>
+      </header>
 
-        {/* ------------------------------------------------- plan strip --- */}
-        {billing && (
-          <section className={`db-plan${isPaid ? ' db-plan-paid' : ''}`} aria-label="Your plan">
-            <span className="db-plan-icon">
-              <Sparkles size={16} aria-hidden="true" />
+      {/* ----------------------------------------------- summary stats --- */}
+      {!loading && (
+        <section className="db-stats" aria-label="Summary">
+          <div className="db-stat">
+            <span className="db-stat-label">Resumes</span>
+            <span className="db-stat-value">{resumes.length}</span>
+            <span className="db-stat-note">
+              {TEMPLATE_COUNT} templates to start from
             </span>
+          </div>
 
-            <div className="db-plan-copy">
+          <div className="db-stat">
+            <span className="db-stat-label">Fully filled in</span>
+            <span className="db-stat-value">
+              {completeCount}
+              {resumes.length > 0 && <small> of {resumes.length}</small>}
+            </span>
+            <span className="db-stat-note">Contact, summary, experience, education, skills</span>
+          </div>
+
+          {billing && (
+            <div className={`db-stat db-stat-plan${isPaid ? ' is-paid' : ''}`}>
+              <span className="db-stat-label">
+                <Sparkles size={13} aria-hidden="true" />
+                {isPaid
+                  ? `${billing.plan === 'premium' ? 'Premium' : 'Pro'} plan`
+                  : 'AI credits this month'}
+              </span>
+              <span className="db-stat-value">
+                {unlimited ? 'Unlimited' : (
+                  <>
+                    {creditsLeft}
+                    <small> of {creditsMax}</small>
+                  </>
+                )}
+              </span>
+
+              {!unlimited && creditsMax > 0 && (
+                <div
+                  className="db-meter db-stat-meter"
+                  role="progressbar"
+                  aria-valuenow={creditsLeft}
+                  aria-valuemin={0}
+                  aria-valuemax={creditsMax}
+                  aria-label="AI credits remaining this month"
+                >
+                  <span style={{ width: `${Math.max(0, Math.min(100, (creditsLeft / creditsMax) * 100))}%` }} />
+                </div>
+              )}
+
               {isPaid ? (
-                <>
-                  <p className="db-plan-title">
-                    {billing.plan === 'premium' ? 'Premium' : 'Pro'}
-                  </p>
-                  <p className="db-plan-desc">
-                    Unlimited AI credits and all {TEMPLATE_COUNT} templates.
-                  </p>
-                </>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm db-stat-action"
+                  onClick={handleManageBilling}
+                  data-loading={billingBusy || undefined}
+                  disabled={billingBusy}
+                >
+                  <Settings size={14} aria-hidden="true" /> Manage billing
+                </button>
               ) : (
-                <>
-                  <p className="db-plan-title">
-                    Free plan — {creditsLeft} of {creditsMax} AI credits left this month
-                  </p>
-                  <p className="db-plan-desc">
-                    Pro removes the cap and unlocks all {TEMPLATE_COUNT} templates.
-                  </p>
-                </>
+                /* Goes to /pricing rather than straight into Checkout: the plan
+                   is sold by the week, month and quarter, and that page is also
+                   the one that degrades honestly when no price is configured. */
+                <Link to="/pricing" className="btn btn-primary btn-sm db-stat-action">
+                  See Pro <ArrowRight size={14} aria-hidden="true" />
+                </Link>
               )}
             </div>
+          )}
+        </section>
+      )}
 
-            {isPaid ? (
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={handleManageBilling}
-                data-loading={billingBusy || undefined}
-                disabled={billingBusy}
-              >
-                <Settings size={14} aria-hidden="true" /> Manage
-              </button>
-            ) : (
-              /* Goes to /pricing rather than straight into Checkout: the plan
-                 is sold by the week, month and quarter, and that page is also
-                 the one that degrades honestly when no price is configured. */
-              <Link to="/pricing" className="btn btn-primary btn-sm">
-                See Pro <ArrowRight size={14} aria-hidden="true" />
-              </Link>
-            )}
+      {!loading && resumes.length > 0 && (
+        <h2 className="db-section-title">My resumes</h2>
+      )}
 
-            {!isPaid && creditsMax > 0 && (
-              <div
-                className="db-plan-meter"
-                role="progressbar"
-                aria-valuenow={creditsLeft}
-                aria-valuemin={0}
-                aria-valuemax={creditsMax}
-                aria-label="AI credits remaining this month"
-              >
-                <span style={{ width: `${Math.max(0, Math.min(100, (creditsLeft / creditsMax) * 100))}%` }} />
+      {/* ---------------------------------------------------- content --- */}
+      {loading ? (
+        <ul className="db-grid" aria-busy="true">
+          {[1, 2, 3].map((i) => (
+            <li key={i} className="db-card db-card-loading">
+              <div className="skeleton db-card-shot" />
+              <div className="db-card-body">
+                <div className="skeleton" style={{ height: 16, width: '62%' }} />
+                <div className="skeleton" style={{ height: 12, width: '38%', marginTop: 10 }} />
+                <div className="skeleton" style={{ height: 4, width: '100%', marginTop: 20 }} />
               </div>
-            )}
-          </section>
-        )}
+            </li>
+          ))}
+        </ul>
+      ) : resumes.length === 0 ? (
+        <div className="empty-state db-empty">
+          <span className="empty-state-icon">
+            <FileText size={22} aria-hidden="true" />
+          </span>
+          <h2 className="empty-state-title">Nothing here yet</h2>
+          <p className="empty-state-description">
+            Start from one of {TEMPLATE_COUNT} templates, or import a PDF you already
+            have and we will pull the content across.
+          </p>
+          <div className="empty-state-actions">
+            <button type="button" className="btn btn-primary btn-lg" onClick={handleCreate}>
+              <Plus size={16} aria-hidden="true" /> Browse templates
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-lg"
+              onClick={() => pickFile('resume')}
+              disabled={importing}
+              data-loading={importing || undefined}
+            >
+              <Upload size={16} aria-hidden="true" /> Import a PDF
+            </button>
+          </div>
+        </div>
+      ) : (
+        <ul className="db-grid">
+          {resumes.map((resume) => {
+            const title = getResumeTitle(resume);
+            const completeness = getCompleteness(resume);
+            const open = menuOpen === resume.id;
 
-        {/* ---------------------------------------------------- content --- */}
-        {loading ? (
-          <ul className="db-grid" aria-busy="true">
-            {[1, 2, 3].map((i) => (
-              <li key={i} className="db-card db-card-loading">
-                <div className="skeleton db-card-shot" />
+            return (
+              <li key={resume.id} className="db-card">
+                <div className="db-card-shot">
+                  <div className="db-paper">
+                    <TemplateThumbnail templateId={resume.template} data={resume} height={172} />
+                  </div>
+                  <span className="db-card-tpl">{resume.template || 'modern'}</span>
+                </div>
+
                 <div className="db-card-body">
-                  <div className="skeleton" style={{ height: 16, width: '62%' }} />
-                  <div className="skeleton" style={{ height: 12, width: '38%', marginTop: 10 }} />
-                  <div className="skeleton" style={{ height: 4, width: '100%', marginTop: 20 }} />
+                  {/* The link covers the card via ::after, so the whole tile
+                      is clickable while remaining one real, keyboard-
+                      reachable target with a sensible accessible name. */}
+                  <h3 className="db-card-title">
+                    <Link to={`/builder/${resume.id}`} className="db-card-link">{title}</Link>
+                  </h3>
+
+                  <p className="db-card-meta">
+                    <Clock size={12} aria-hidden="true" />
+                    Edited {formatDate(resume.updated_at).toLowerCase()}
+                  </p>
+
+                  <div className="db-card-progress">
+                    <div
+                      className="db-meter"
+                      role="progressbar"
+                      aria-valuenow={completeness}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label={`${title} is ${completeness}% complete`}
+                    >
+                      <span style={{ width: `${completeness}%` }} data-full={completeness === 100 || undefined} />
+                    </div>
+                    <span className="db-card-pct">{completeness}%</span>
+                  </div>
+                </div>
+
+                <div className="db-card-menu" ref={open ? menuRef : null}>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-icon btn-sm"
+                    ref={(el) => { triggerRefs.current[resume.id] = el; }}
+                    aria-label={`Actions for ${title}`}
+                    aria-expanded={open}
+                    aria-haspopup="menu"
+                    onClick={() => setMenuOpen(open ? null : resume.id)}
+                  >
+                    <MoreVertical size={16} aria-hidden="true" />
+                  </button>
+
+                  {open && (
+                    <div className="db-menu" role="menu" aria-label={`Actions for ${title}`}>
+                      <button
+                        type="button"
+                        className="db-menu-item"
+                        role="menuitem"
+                        onClick={() => { closeMenu(); navigate(`/builder/${resume.id}`); }}
+                      >
+                        <Edit3 size={14} aria-hidden="true" /> Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="db-menu-item"
+                        role="menuitem"
+                        onClick={() => handleDuplicate(resume.id)}
+                      >
+                        <Copy size={14} aria-hidden="true" /> Duplicate
+                      </button>
+                      <button
+                        type="button"
+                        className="db-menu-item db-menu-danger"
+                        role="menuitem"
+                        onClick={() => {
+                          restoreFocusRef.current = triggerRefs.current[resume.id];
+                          closeMenu();
+                          setDeleteTarget({ id: resume.id, title });
+                        }}
+                      >
+                        <Trash2 size={14} aria-hidden="true" /> Delete
+                      </button>
+                    </div>
+                  )}
                 </div>
               </li>
-            ))}
-          </ul>
-        ) : resumes.length === 0 ? (
-          <div className="empty-state db-empty">
-            <span className="empty-state-icon">
-              <FileText size={22} aria-hidden="true" />
-            </span>
-            <h2 className="empty-state-title">Nothing here yet</h2>
-            <p className="empty-state-description">
-              Start from one of {TEMPLATE_COUNT} templates, or import a PDF you already
-              have and we will pull the content across.
-            </p>
-            <div className="empty-state-actions">
-              <button type="button" className="btn btn-primary btn-lg" onClick={handleCreate}>
-                <Plus size={16} aria-hidden="true" /> Browse templates
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary btn-lg"
-                onClick={() => pickFile('resume')}
-                disabled={importing}
-                data-loading={importing || undefined}
-              >
-                <Upload size={16} aria-hidden="true" /> Import a PDF
-              </button>
-            </div>
-          </div>
-        ) : (
-          <ul className="db-grid">
-            {resumes.map((resume) => {
-              const title = getResumeTitle(resume);
-              const completeness = getCompleteness(resume);
-              const open = menuOpen === resume.id;
+            );
+          })}
 
-              return (
-                <li key={resume.id} className="db-card">
-                  <div className="db-card-shot">
-                    <TemplateThumbnail templateId={resume.template} data={resume} height={188} />
-                    <span className="db-card-tpl">{resume.template || 'modern'}</span>
-                  </div>
-
-                  <div className="db-card-body">
-                    {/* The link covers the card via ::after, so the whole tile
-                        is clickable while remaining one real, keyboard-
-                        reachable target with a sensible accessible name. */}
-                    <h2 className="db-card-title">
-                      <Link to={`/builder/${resume.id}`} className="db-card-link">{title}</Link>
-                    </h2>
-
-                    <p className="db-card-meta">
-                      <Clock size={12} aria-hidden="true" />
-                      Edited {formatDate(resume.updated_at).toLowerCase()}
-                    </p>
-
-                    <div className="db-card-progress">
-                      <div
-                        className="db-meter"
-                        role="progressbar"
-                        aria-valuenow={completeness}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        aria-label={`${title} is ${completeness}% complete`}
-                      >
-                        <span style={{ width: `${completeness}%` }} data-full={completeness === 100 || undefined} />
-                      </div>
-                      <span className="db-card-pct">{completeness}%</span>
-                    </div>
-                  </div>
-
-                  <div className="db-card-menu" ref={open ? menuRef : null}>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-icon btn-sm"
-                      ref={(el) => { triggerRefs.current[resume.id] = el; }}
-                      aria-label={`Actions for ${title}`}
-                      aria-expanded={open}
-                      aria-haspopup="menu"
-                      onClick={() => setMenuOpen(open ? null : resume.id)}
-                    >
-                      <MoreVertical size={16} aria-hidden="true" />
-                    </button>
-
-                    {open && (
-                      <div className="db-menu" role="menu" aria-label={`Actions for ${title}`}>
-                        <button
-                          type="button"
-                          className="db-menu-item"
-                          role="menuitem"
-                          onClick={() => { closeMenu(); navigate(`/builder/${resume.id}`); }}
-                        >
-                          <Edit3 size={14} aria-hidden="true" /> Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="db-menu-item"
-                          role="menuitem"
-                          onClick={() => handleDuplicate(resume.id)}
-                        >
-                          <Copy size={14} aria-hidden="true" /> Duplicate
-                        </button>
-                        <button
-                          type="button"
-                          className="db-menu-item db-menu-danger"
-                          role="menuitem"
-                          onClick={() => {
-                            restoreFocusRef.current = triggerRefs.current[resume.id];
-                            closeMenu();
-                            setDeleteTarget({ id: resume.id, title });
-                          }}
-                        >
-                          <Trash2 size={14} aria-hidden="true" /> Delete
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-
-            <li className="db-card db-card-new">
-              <button type="button" className="db-new" onClick={handleCreate}>
-                <span className="db-new-icon"><Plus size={20} aria-hidden="true" /></span>
-                <span className="db-new-label">New resume</span>
-                <span className="db-new-hint">{TEMPLATE_COUNT} templates to start from</span>
-              </button>
-            </li>
-          </ul>
-        )}
-      </div>
+          <li className="db-card db-card-new">
+            <button type="button" className="db-new" onClick={handleCreate}>
+              <span className="db-new-icon"><Plus size={20} aria-hidden="true" /></span>
+              <span className="db-new-label">New resume</span>
+              <span className="db-new-hint">{TEMPLATE_COUNT} templates to start from</span>
+            </button>
+          </li>
+        </ul>
+      )}
 
       <Spotlight tour={tours.dashboard} />
 

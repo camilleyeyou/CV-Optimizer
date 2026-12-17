@@ -1,4 +1,7 @@
-/* Builder — two-pane editor. Composes the design system; owns no raw values. */
+/* Builder — two-pane editor: the form on the left on the page canvas, the
+   CV on the right on a soft tray so the white paper stands out. Composes the
+   design system; owns no raw colour values. The preview itself (preview.css)
+   is product output and is deliberately left alone. */
 
 .bd {
   display: flex;
@@ -6,6 +9,7 @@
   /* dvh so an iOS URL bar sliding away cannot push the toolbar off-screen. */
   height: calc(100dvh - var(--header-height));
   overflow: hidden;
+  background: var(--surface-canvas);
 }
 
 .bd-error {
@@ -21,9 +25,13 @@
   justify-content: space-between;
   gap: var(--space-4);
   flex-shrink: 0;
-  padding: var(--space-3) var(--gutter);
-  background: var(--surface-base);
-  border-bottom: 1px solid var(--border-subtle);
+  min-height: 60px;
+  padding: var(--space-3) var(--space-6);
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--border-default);
+  box-shadow: var(--shadow-xs);
+  position: relative;
+  z-index: var(--z-raised);
 }
 
 .bd-bar-main {
@@ -37,11 +45,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
-  color: var(--text-tertiary);
-  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   transition: var(--transition-colors);
 }
@@ -49,8 +58,10 @@
 .bd-back:hover {
   color: var(--text-primary);
   background: var(--surface-hover);
-  border-color: var(--border-default);
+  border-color: var(--border-strong);
 }
+
+.bd-back:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 .bd-titles { min-width: 0; }
 
@@ -59,6 +70,7 @@
   font-size: var(--text-md);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-tight);
   color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -71,7 +83,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  margin-top: 1px;
+  margin-top: 2px;
   font-size: var(--text-2xs);
   color: var(--text-tertiary);
   white-space: nowrap;
@@ -79,7 +91,7 @@
 
 .bd-save[data-state='saved'] { color: var(--success-fg); }
 .bd-save[data-state='error'] { color: var(--error-fg); }
-.bd-save-time { color: var(--text-disabled); }
+.bd-save-time { color: var(--text-tertiary); }
 
 .bd-save-retry {
   margin-left: var(--space-1);
@@ -100,24 +112,38 @@
 .bd-bar-actions {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   flex-shrink: 0;
 }
 
-/* Grouped so the eye reads three clusters — change the document, change the
-   view, take the document away — rather than seven equal buttons. */
-.bd-tools,
+/* Three clusters — change the document, change the view, take the document
+   away — rather than eight equal buttons. The tools sit in one quiet group;
+   Download PDF is the only filled button on the bar. */
+.bd-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: var(--surface-canvas);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+}
+
+.bd-tools > .btn { color: var(--text-secondary); }
+.bd-tools > .btn:hover:not(:disabled) { color: var(--text-primary); background: var(--surface-raised); }
+.bd-tools > .btn > svg { color: var(--text-tertiary); }
+.bd-tools > .btn:hover > svg { color: var(--accent-fg); }
+
 .bd-exports {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
 
-.bd-tools { padding-right: var(--space-2); border-right: 1px solid var(--border-subtle); }
-
 /* A locked action is still a button. It reads as unavailable but opens and
    explains itself — a disabled control just leaves people guessing. */
 .btn[data-locked] { color: var(--text-tertiary); }
+.bd-tools > .btn[data-locked] > svg:first-child,
 .btn[data-locked] > svg:first-child { color: var(--warning-fg); }
 .btn[data-locked]:hover:not(:disabled) { color: var(--text-primary); }
 
@@ -125,16 +151,51 @@
    fit; above that the panel toggle does the job. */
 .bd-switch { display: none; }
 
+/* Mid widths: the tool group goes to icons (each keeps its accessible name
+   and a tooltip), so Download PDF never gets pushed off the bar. */
+@media (max-width: 1180px) {
+  .bd-tools .bd-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .bd-tools > .btn { --btn-px: 0; width: var(--btn-height); }
+}
+
 @media (max-width: 900px) {
   .bd-switch { display: inline-flex; }
   .bd-panel-toggle { display: none; }
+
+  /* Title on its own row; the controls share the next one. */
+  .bd-bar {
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding-inline: var(--space-4);
+  }
+
+  .bd-bar-main { flex: 1 1 100%; }
+
+  .bd-bar-actions {
+    flex: 1 1 100%;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
 }
 
 /* --- Panes ---------------------------------------------------------------- */
 
+/* The preview column is sized for one page (a Letter/A4 sheet is ~816px)
+   plus its tray, so the paper shows whole wherever the screen allows; the
+   form takes the rest. */
 .bd-panes {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(360px, 1fr) minmax(0, 880px);
   flex: 1;
   min-height: 0;
 }
@@ -151,20 +212,30 @@
 .bd-pane-edit { background: var(--surface-canvas); }
 
 .bd-pane-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
   max-width: 720px;
   margin-inline: auto;
-  padding: var(--space-6) var(--gutter) var(--space-16);
+  padding: var(--space-6) var(--space-6) var(--space-16);
 }
+
+.bd-ats { scroll-margin-top: var(--space-6); }
 
 .bd-pane-preview {
   background: var(--surface-inset);
-  border-left: 1px solid var(--border-subtle);
+  border-left: 1px solid var(--border-default);
+  box-shadow: inset 1px 0 0 var(--surface-raised);
 }
+
+.bd-pane-preview:focus-visible { outline: none; box-shadow: var(--focus-ring-inset); }
 
 .bd-preview-scroll {
   display: flex;
-  justify-content: center;
-  padding: var(--space-6) var(--space-4) var(--space-16);
+  /* safe: when the sheet is wider than the pane, overflow scrolls instead of
+     being cut off on the left. */
+  justify-content: safe center;
+  padding: var(--space-8) var(--space-6) var(--space-16);
 }
 
 /* --- Below 900px: one pane at a time -------------------------------------- */
@@ -176,30 +247,17 @@
   .bd-panes[data-view='edit'] .bd-pane-preview,
   .bd-panes[data-view='preview'] .bd-pane-edit { display: none; }
 
-  .bd-pane-preview { border-left: 0; }
-  .bd-preview-scroll { padding-inline: var(--space-3); }
+  .bd-pane-preview { border-left: 0; box-shadow: none; }
+  .bd-pane-inner { padding: var(--space-4) var(--space-4) var(--space-16); }
+  .bd-preview-scroll { padding: var(--space-5) var(--space-3) var(--space-12); }
 }
 
 /* --- Narrow toolbar ------------------------------------------------------- */
 
-/* Below the tablet break the labels go and the buttons become icons. Each one
-   keeps its accessible name from the sibling <span>, hidden visually rather
-   than removed. */
+/* Below the tablet break every label goes and the buttons become icons. Each
+   one keeps its accessible name from the sibling <span>, hidden visually
+   rather than removed. */
 @media (max-width: 720px) {
-  .bd-bar {
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    padding-inline: var(--space-4);
-  }
-
-  .bd-bar-main { flex: 1 1 100%; }
-
-  .bd-bar-actions {
-    flex: 1 1 100%;
-    justify-content: space-between;
-    gap: var(--space-2);
-  }
-
   .bd-label {
     position: absolute;
     width: 1px;
@@ -211,11 +269,10 @@
     white-space: nowrap;
   }
 
-  .bd-tools { padding-right: 0; border-right: 0; }
   .bd-switch .segmented-item { padding-inline: var(--space-3); }
 }
 
-/* Seven controls will not sit on one 390px line. Rather than let the export
+/* The controls will not sit on one 390px line. Rather than let the export
    buttons slide off the right edge under .bd's overflow:hidden — which is
    exactly how they became unreachable before — the view switch takes its own
    full-width row and the two action clusters share the next one. */
@@ -233,76 +290,175 @@
   .bd-exports { flex: 0 1 auto; }
 }
 
-/* ATS score card at the top of the edit pane. Its styles were dropped in the
-   builder redesign, which left the score, the missing keywords and the tips
-   rendering as unstyled HTML. Rebuilt on the current tokens. */
+/* --- ATS score card (top of the edit pane) ------------------------------ */
+/* Classes used by components/builder/ATSScoreWidget.jsx. The score ends in
+   one primary action, "Tailor my CV to this job". */
+
 .ats-widget {
   background: var(--surface-raised);
-  border: 1px solid var(--border-accent);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
-  margin-bottom: var(--space-4);
 }
+
+/* A result earns the card its accent edge. */
+.ats-widget[data-band] { border-color: var(--accent-border); }
+
 .ats-widget-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-3);
   width: 100%;
+  min-height: 52px;
   padding: var(--space-3) var(--space-4);
+  font: inherit;
+  color: var(--text-tertiary);
+  text-align: left;
   background: none;
   border: none;
   cursor: pointer;
-  font: inherit;
-  color: var(--text-secondary);
+  transition: var(--transition-colors);
 }
-.ats-widget-header:hover { background: var(--surface-hover); }
+
+.ats-widget-header:hover { background: var(--surface-hover); color: var(--text-primary); }
 .ats-widget-header:focus-visible { outline: none; box-shadow: var(--focus-ring-inset); }
+
 .ats-widget-title {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  min-width: 0;
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
   color: var(--text-primary);
 }
-.ats-widget-title svg { color: var(--accent-fg); }
+
+.ats-widget-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  color: var(--accent-fg);
+  background: var(--accent-bg);
+  border-radius: var(--radius-md);
+}
+
 .ats-widget-badge {
+  padding: 2px var(--space-2);
   font-size: var(--text-2xs);
   font-weight: var(--weight-bold);
-  color: var(--text-inverse);
-  padding: 2px 8px;
-  border-radius: var(--radius-full);
+  font-variant-numeric: tabular-nums;
   line-height: 1.4;
+  color: var(--on-accent);
+  background: var(--score-high);
+  border-radius: var(--radius-full);
 }
+
+.ats-widget-badge[data-band='mid'] { background: var(--score-mid); }
+.ats-widget-badge[data-band='low'] { background: var(--score-low); }
+
 .ats-widget-body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4) var(--space-4);
+  gap: var(--space-4);
+  padding: var(--space-4);
   border-top: 1px solid var(--border-subtle);
 }
+
+.ats-widget-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ats-widget-field { display: flex; flex-direction: column; }
+
+/* Compact fields for the card. Not in primitives, so defined here. */
+.form-input.form-input-sm { min-height: 34px; padding-block: var(--space-1); font-size: var(--text-xs); }
+.form-textarea.form-textarea-sm { min-height: 72px; font-size: var(--text-xs); }
+
+@media (pointer: coarse) {
+  .form-input.form-input-sm { min-height: 44px; font-size: var(--text-base); }
+  .form-textarea.form-textarea-sm { font-size: var(--text-base); }
+}
+
 .ats-widget-btn { width: 100%; justify-content: center; }
+
 .ats-widget-result {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border-subtle);
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
 }
-.ats-widget-score-ring { position: relative; width: 80px; height: 80px; }
-.ats-widget-score-ring circle:first-child { stroke: var(--border-subtle); }
+
+.ats-widget-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.ats-widget-score-ring {
+  position: relative;
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+}
+
+.ats-widget-ring-track { stroke: var(--surface-inset); }
+
+.ats-widget-ring-value {
+  stroke: var(--score-high);
+  transition: stroke-dashoffset 0.8s var(--ease-out);
+}
+
+.ats-widget-score-ring[data-band='mid'] .ats-widget-ring-value { stroke: var(--score-mid); }
+.ats-widget-score-ring[data-band='low'] .ats-widget-ring-value { stroke: var(--score-low); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ats-widget-ring-value { transition: none; }
+}
+
 .ats-widget-score-num {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
+  font-family: var(--font-display);
   font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-black);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
 }
-.ats-widget-section, .ats-widget-tailor { width: 100%; }
+
+.ats-widget-verdict {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ats-widget-verdict strong {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-heading);
+  color: var(--text-primary);
+}
+
+.ats-widget-verdict span {
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+  color: var(--text-tertiary);
+}
+
+.ats-widget-section,
+.ats-widget-tailor { width: 100%; }
+
 .ats-widget-section h4 {
   display: flex;
   align-items: center;
@@ -314,30 +470,64 @@
   text-transform: uppercase;
   color: var(--text-tertiary);
 }
-.ats-widget-tags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+
+.ats-widget-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
 .ats-widget-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-2);
   font-size: var(--text-2xs);
   font-weight: var(--weight-medium);
-  padding: 2px 8px;
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-full);
 }
+
 .ats-widget-tag.missing {
-  background: var(--error-bg);
-  border: 1px solid var(--error-border);
   color: var(--error-fg);
+  background: var(--error-bg);
+  border-color: var(--error-border);
 }
-.ats-widget-tailor-hint {
-  margin: var(--space-1) 0 0;
-  font-size: var(--text-2xs);
-  line-height: var(--leading-snug);
-  color: var(--text-tertiary);
-  text-align: center;
+
+.ats-widget-tips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.ats-widget-tips { list-style: none; margin: 0; padding: 0; }
+
 .ats-widget-tips li {
   padding: 2px 0;
   font-size: var(--text-xs);
   line-height: var(--leading-body);
   color: var(--text-secondary);
 }
-.ats-widget-tips li::before { content: '\2192\00a0'; color: var(--accent-fg); font-weight: var(--weight-semibold); }
+
+.ats-widget-tips li::before {
+  content: '\2192\00a0';
+  font-weight: var(--weight-semibold);
+  color: var(--accent-fg);
+}
+
+.ats-widget-tailor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-lg);
+}
+
+.ats-widget-tailor-btn { box-shadow: var(--glow-accent); }
+
+.ats-widget-tailor-hint {
+  margin: 0;
+  font-size: var(--text-2xs);
+  line-height: var(--leading-snug);
+  text-align: center;
+  color: var(--text-secondary);
+}

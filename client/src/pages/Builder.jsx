@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   Download, Check, Loader, Eye, Edit3, PanelRightClose, PanelRightOpen,
-  FileText, Wand2, Languages, LayoutTemplate, AlertTriangle, ArrowLeft, Lock,
+  FileText, Wand2, Languages, LayoutTemplate, AlertTriangle, ArrowLeft, Lock, BarChart3,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useResume } from '../context/ResumeContext';
@@ -74,6 +74,19 @@ const Builder = () => {
   const [templateOpen, setTemplateOpen] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [exporting, setExporting] = useState(null); // null | 'pdf' | 'docx'
+  const atsRef = useRef(null);
+
+  // Toolbar "ATS score": bring the score card (top of the edit pane) into
+  // view and put focus on it. On a phone that means switching to Edit first.
+  const jumpToAts = useCallback(() => {
+    setMobileView('edit');
+    requestAnimationFrame(() => {
+      const el = atsRef.current;
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el.querySelector('input, textarea, button')?.focus({ preventScroll: true });
+    });
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -220,11 +233,22 @@ const Builder = () => {
             </button>
           </div>
 
-          <div className="bd-tools">
+          <div className="bd-tools" role="group" aria-label="Resume tools">
             <button
               type="button"
-              className="btn btn-secondary btn-sm"
+              className="btn btn-ghost btn-sm"
+              onClick={jumpToAts}
+              title="ATS score"
+            >
+              <BarChart3 size={14} aria-hidden="true" />
+              <span className="bd-label">ATS score</span>
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
               onClick={() => setTemplateOpen(true)}
+              title="Change template"
               data-tour="builder-template"
             >
               <LayoutTemplate size={14} aria-hidden="true" />
@@ -233,8 +257,9 @@ const Builder = () => {
 
             <button
               type="button"
-              className="btn btn-secondary btn-sm"
+              className="btn btn-ghost btn-sm"
               onClick={() => openTailor('')}
+              title="Tailor to a job"
               data-tour="builder-tailor"
             >
               <Wand2 size={14} aria-hidden="true" />
@@ -245,8 +270,9 @@ const Builder = () => {
                 what Pro unlocks instead of firing a request that will 403. */}
             <button
               type="button"
-              className="btn btn-secondary btn-sm"
+              className="btn btn-ghost btn-sm"
               onClick={() => setTranslateOpen(true)}
+              title={translateLocked ? 'Translate (Pro)' : 'Translate'}
               data-tour="builder-translate"
               data-locked={translateLocked || undefined}
             >
@@ -270,7 +296,7 @@ const Builder = () => {
             <span className="sr-only">{previewCollapsed ? 'Show preview' : 'Hide preview'}</span>
           </button>
 
-          <div className="bd-exports">
+          <div className="bd-exports" role="group" aria-label="Download">
             <button
               type="button"
               className="btn btn-secondary btn-sm"
@@ -290,7 +316,7 @@ const Builder = () => {
               data-tour="builder-export"
             >
               <Download size={14} aria-hidden="true" />
-              <span className="bd-label">PDF</span>
+              <span className="bd-label">Download PDF</span>
             </button>
           </div>
         </div>
@@ -299,7 +325,7 @@ const Builder = () => {
       <div className={`bd-panes${previewCollapsed ? ' is-collapsed' : ''}`} data-view={mobileView}>
         <div className="bd-pane bd-pane-edit" data-tour="builder-form">
           <div className="bd-pane-inner">
-            <div data-tour="builder-ats">
+            <div className="bd-ats" data-tour="builder-ats" ref={atsRef}>
               <ATSScoreWidget onTailor={openTailor} />
             </div>
             <ResumeForm />

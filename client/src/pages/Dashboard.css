@@ -1,132 +1,94 @@
 /* Dashboard. Composes the design system; owns no raw colour or type values. */
 
-.db {
-  width: 100%;
-  min-height: calc(100vh - var(--header-height));
-  padding: var(--space-10) 0 var(--space-16);
-}
+/* Page shell comes from .app-page / .page-head (primitives.css). */
 
-.db-container {
-  width: 100%;
-  max-width: var(--container-max);
-  margin-inline: auto;
-  padding-inline: var(--gutter);
-}
+.db { min-height: calc(100vh - var(--header-height)); }
 
-/* --- Page header ---------------------------------------------------------- */
-
-.db-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-5);
-  margin-bottom: var(--space-7);
-}
-
-.db-title {
-  font-family: var(--font-display);
-  font-size: var(--text-3xl);
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
-  letter-spacing: var(--tracking-display);
-  color: var(--text-primary);
-}
-
-.db-sub {
-  margin-top: var(--space-2);
-  max-width: var(--measure);
-  font-size: var(--text-sm);
-  color: var(--text-tertiary);
-}
-
-.db-head-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
+.db-head-copy { min-width: 0; }
 
 @media (max-width: 560px) {
   .db-head-actions { width: 100%; }
   .db-head-actions > .btn { flex: 1 1 auto; }
 }
 
-/* --- Plan strip ----------------------------------------------------------- */
+/* --- Summary stats -------------------------------------------------------- */
 
-.db-plan {
-  position: relative;
-  display: flex;
-  align-items: center;
+.db-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: var(--space-4);
   margin-bottom: var(--space-8);
-  padding: var(--space-4) var(--space-5);
-  overflow: hidden;
+}
+
+.db-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-5);
   background: var(--surface-raised);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-card);
 }
 
-.db-plan-icon {
+.db-stat-label {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  color: var(--accent-fg);
-  background: var(--accent-bg);
-  border: 1px solid var(--accent-border);
-  border-radius: var(--radius-md);
-}
-
-.db-plan-paid .db-plan-icon {
-  color: var(--success-fg);
-  background: var(--success-bg);
-  border-color: var(--success-border);
-}
-
-.db-plan-copy { flex: 1; min-width: 0; }
-
-.db-plan-title {
-  font-size: var(--text-sm);
+  gap: var(--space-2);
+  font-size: var(--text-xs);
   font-weight: var(--weight-medium);
+  color: var(--text-tertiary);
+}
+
+.db-stat-label > svg { color: var(--accent-fg); }
+
+.db-stat-value {
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-heading);
+  font-variant-numeric: tabular-nums;
   color: var(--text-primary);
 }
 
-.db-plan-desc {
-  margin-top: 1px;
+.db-stat-value small {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-normal);
+  color: var(--text-tertiary);
+}
+
+.db-stat-note {
   font-size: var(--text-xs);
   color: var(--text-tertiary);
 }
 
-/* Credit meter reads along the bottom edge of the strip rather than as another
-   element competing for space in the row. */
-.db-plan-meter {
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 2px;
-  background: var(--border-subtle);
+.db-stat .db-stat-meter { flex: none; width: 100%; margin-top: var(--space-1); }
+
+.db-stat-action {
+  align-self: flex-start;
+  margin-top: var(--space-3);
 }
 
-.db-plan-meter > span {
-  display: block;
-  height: 100%;
-  background: var(--accent-solid);
-  transition: width var(--duration-slow) var(--ease-out);
-}
+.db-stat-plan.is-paid .db-stat-label > svg { color: var(--success-fg); }
 
-@media (max-width: 640px) {
-  .db-plan { flex-wrap: wrap; }
-  .db-plan-copy { flex: 1 1 100%; order: 2; }
-  .db-plan > .btn { order: 3; width: 100%; }
+.db-section-title {
+  margin-bottom: var(--space-4);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-heading);
+  color: var(--text-primary);
 }
 
 /* --- Grid ----------------------------------------------------------------- */
 
 .db-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
   gap: var(--space-5);
   list-style: none;
 }
@@ -160,12 +122,22 @@
   box-shadow: var(--focus-ring);
 }
 
+/* A well with a white mini page in it, so the card reads as "a document". */
 .db-card-shot {
   position: relative;
   height: 188px;
+  padding: var(--space-4) var(--space-6) 0;
   background: var(--surface-inset);
   border-bottom: 1px solid var(--border-subtle);
   overflow: hidden;
+}
+
+.db-paper {
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+  border-bottom: 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  box-shadow: var(--shadow-sm);
 }
 
 .db-card-shot .tpl-thumb { border-radius: 0; }
@@ -175,8 +147,8 @@
   content: '';
   position: absolute;
   inset: auto 0 0 0;
-  height: 56px;
-  background: linear-gradient(to top, var(--surface-raised), transparent);
+  height: 40px;
+  background: linear-gradient(to top, var(--surface-inset), transparent);
   pointer-events: none;
 }
 
@@ -191,9 +163,10 @@
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   color: var(--text-secondary);
-  background: var(--surface-inset);
+  background: var(--surface-raised);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-full);
+  box-shadow: var(--shadow-xs);
 }
 
 .db-card-body {
@@ -249,7 +222,7 @@
 .db-meter {
   flex: 1;
   height: 4px;
-  background: var(--surface-inset);
+  background: var(--border-default);
   border-radius: var(--radius-full);
   overflow: hidden;
 }
@@ -350,9 +323,10 @@
 
 .db-card-new {
   border-style: dashed;
+  border-color: var(--border-strong);
   background: none;
   box-shadow: none;
-  min-height: 320px;
+  min-height: 300px;
 }
 
 .db-card-new:hover { transform: none; background: var(--surface-hover); }

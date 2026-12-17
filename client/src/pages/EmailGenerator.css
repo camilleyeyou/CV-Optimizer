@@ -1,74 +1,35 @@
-/* Follow-up emails. Composes the design system; owns no raw colour values. */
+/* Follow-up emails. Layout comes from .app-page / .tool-layout in
+   primitives.css; this file owns only the email-specific pieces and no raw
+   colour values. */
 
-.em {
-  width: 100%;
-  max-width: var(--container-max);
-  min-height: calc(100vh - var(--header-height));
-  margin-inline: auto;
-  padding: var(--space-10) var(--gutter) var(--space-16);
-}
+/* .tool-inputs spaces its children with a gap, so the stacking margin
+   that .form-group adds elsewhere would double it here. */
+.em-form .form-group + .form-group { margin-top: 0; }
 
-.em-head { margin-bottom: var(--space-8); }
-
-.em-title {
-  font-family: var(--font-display);
-  font-size: var(--text-3xl);
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
-  letter-spacing: var(--tracking-display);
-  color: var(--text-primary);
-}
-
-.em-sub {
-  margin-top: var(--space-3);
-  max-width: var(--measure);
-  font-size: var(--text-sm);
-  line-height: var(--leading-body);
-  color: var(--text-tertiary);
-}
-
-.em-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
-  gap: var(--space-6);
-  align-items: start;
-}
-
-@media (max-width: 900px) {
-  .em-layout { grid-template-columns: minmax(0, 1fr); }
-}
-
-/* --- Form ----------------------------------------------------------------- */
-
-.em-form,
-.em-result {
-  padding: var(--space-6);
-  background: var(--surface-raised);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-2xl);
-  box-shadow: var(--shadow-card);
-}
+/* --- Email type picker ---------------------------------------------------- */
 
 .em-types {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
-  margin-bottom: var(--space-6);
+  min-width: 0;
+  margin: 0;
   padding: 0;
   border: 0;
 }
 
-.em-types > legend { margin-bottom: var(--space-3); }
+.em-types > legend { margin-bottom: var(--space-3); padding: 0; }
 
 .em-type {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-height: 60px;
   padding: var(--space-3);
-  min-height: 64px;
   text-align: left;
-  background: var(--surface-inset);
-  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   cursor: pointer;
   transition: var(--transition-colors);
@@ -76,10 +37,11 @@
 
 .em-type:hover { border-color: var(--border-strong); background: var(--surface-hover); }
 
+.em-type:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
 /* aria-pressed carries the state, so the styling follows the semantics rather
    than a parallel class that can drift out of step with it. */
 .em-type[aria-pressed='true'] {
-  color: var(--text-primary);
   background: var(--accent-bg);
   border-color: var(--accent-border);
 }
@@ -90,42 +52,47 @@
   color: var(--text-primary);
 }
 
+.em-type[aria-pressed='true'] .em-type-label { color: var(--accent-fg); }
+
 .em-type-desc {
   font-size: var(--text-xs);
   line-height: var(--leading-snug);
   color: var(--text-tertiary);
 }
 
-.em-fields {
+/* --- Toolbar above the paper ---------------------------------------------- */
+
+.em-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.em-toolbar-right {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* --- The email, on paper -------------------------------------------------- */
+
+.em-paper {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  min-height: 420px;
 }
 
-.em-fields .form-group + .form-group { margin-top: 0; }
-
-/* --- Result --------------------------------------------------------------- */
-
-.em-result { min-height: 420px; display: flex; flex-direction: column; }
-
-.em-empty {
-  flex: 1;
-  border: 1px dashed var(--border-default);
-  border-radius: var(--radius-xl);
-  background: var(--surface-inset);
-}
-
-.em-output { display: flex; flex-direction: column; flex: 1; }
+/* Skeletons are white by default, which vanishes on white paper. */
+.em-paper .skeleton { background: var(--surface-inset); }
 
 .em-subject {
   display: flex;
   align-items: baseline;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  margin-bottom: var(--space-4);
-  background: var(--surface-inset);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
+  padding-bottom: var(--space-4);
+  margin-bottom: var(--space-5);
+  border-bottom: 1px solid var(--border-default);
 }
 
 .em-subject-label {
@@ -138,18 +105,33 @@
 }
 
 .em-subject-text {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--text-primary);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  color: inherit;
+  overflow-wrap: anywhere;
 }
 
+/* The body stays editable but reads as the letter itself: paper ink, no
+   field chrome until it has focus. */
 .em-body {
   flex: 1;
-  min-height: 300px;
-  font-size: var(--text-sm);
-  line-height: var(--leading-body);
+  display: block;
+  width: calc(100% + var(--space-4));
+  min-height: 320px;
+  margin: calc(var(--space-2) * -1);
+  padding: var(--space-2);
+  font-family: inherit;
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
   resize: vertical;
 }
+
+.em-body:focus { outline: none; }
+.em-body:focus-visible { box-shadow: var(--focus-ring-inset); }
 
 .em-loading-note {
   margin-top: var(--space-4);
@@ -158,26 +140,14 @@
   text-align: center;
 }
 
-.em-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-}
-
-.em-actions-right {
-  display: flex;
-  gap: var(--space-2);
-}
-
 @media (max-width: 520px) {
-  .em-actions,
-  .em-actions-right { width: 100%; }
+  .em-toolbar,
+  .em-toolbar-right { width: 100%; }
 
-  .em-actions > .btn,
-  .em-actions-right { flex: 1; }
+  .em-toolbar > .btn,
+  .em-toolbar-right { flex: 1; }
 
-  .em-actions-right > .btn { flex: 1; }
+  .em-toolbar-right > .btn { flex: 1; }
+
+  .em-body { font-size: var(--text-sm); }
 }

@@ -47,73 +47,72 @@ const ATSScoreWidget = ({ onTailor }) => {
     } finally {
       setLoading(false);
     }
-  }, [resumeData, jobTitle, jobDescription]);
+  }, [resumeData, jobTitle, jobDescription, user]);
 
   const score = result?.score ?? null;
-  const color = score >= 80 ? 'var(--success-fg)' : score >= 60 ? 'var(--warning-fg)' : score !== null ? 'var(--error-fg)' : 'var(--text-tertiary)';
+  // The app's thresholds (80 / 60), named to match .score-bar[data-band] and
+  // the --score-* tokens. Colour lives in Builder.css, not here.
+  const band = score === null ? null : score >= 80 ? 'high' : score >= 60 ? 'mid' : 'low';
+  const verdict = band === 'high'
+    ? 'Strong match'
+    : band === 'mid'
+      ? 'Good, with gaps'
+      : 'Needs work';
+  const missing = result?.missing_keywords || [];
 
   return (
-    <div className="ats-widget">
-      <button className="ats-widget-header" onClick={() => setExpanded(!expanded)}>
-        <div className="ats-widget-title">
-          <BarChart3 size={15} />
-          <span>ATS Score</span>
+    <section className="ats-widget" data-band={band || undefined} aria-labelledby="ats-widget-title">
+      <button
+        type="button"
+        className="ats-widget-header"
+        onClick={() => setExpanded(!expanded)}
+        aria-expanded={expanded}
+        aria-controls="ats-widget-body"
+      >
+        <span className="ats-widget-title" id="ats-widget-title">
+          <span className="ats-widget-icon"><BarChart3 size={15} aria-hidden="true" /></span>
+          <span>ATS score for this job</span>
           {score !== null && (
-            <span className="ats-widget-badge" style={{ background: color }}>{score}</span>
+            <span className="ats-widget-badge" data-band={band}>{score}</span>
           )}
-        </div>
-        {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+        </span>
+        {expanded ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
       </button>
 
       {expanded && (
-        <div className="ats-widget-body">
-          <div className="ats-widget-field">
-            <input
-              className="form-input form-input-sm"
-              value={jobTitle}
-              onChange={(e) => setJobTitle(e.target.value)}
-              placeholder={resumeData?.personal_info?.job_title || 'Target job title'}
-            />
-          </div>
-          <div className="ats-widget-field">
-            <textarea
-              className="form-textarea form-textarea-sm"
-              value={jobDescription}
-              onChange={(e) => setJobDescription(e.target.value)}
-              placeholder="Paste job description (optional)"
-              rows={3}
-            />
-          </div>
-          <button
-            className={`btn ${result ? 'btn-secondary' : 'btn-primary'} btn-sm ats-widget-btn`}
-            onClick={handleScore}
-            disabled={loading}
-          >
-            {loading ? <><Loader size={12} className="spin" /> Scoring...</> : <><BarChart3 size={12} /> {result ? 'Score again' : 'Check Score'}</>}
-          </button>
-
+        <div className="ats-widget-body" id="ats-widget-body">
           {result && !loading && (
             <div className="ats-widget-result">
-              <div className="ats-widget-score-ring">
-                <svg width="80" height="80" viewBox="0 0 80 80">
-                  <circle cx="40" cy="40" r="34" fill="none" strokeWidth="6" />
-                  <circle
-                    cx="40" cy="40" r="34" fill="none"
-                    stroke={color} strokeWidth="6" strokeLinecap="round"
-                    strokeDasharray={2 * Math.PI * 34}
-                    strokeDashoffset={2 * Math.PI * 34 * (1 - score / 100)}
-                    transform="rotate(-90 40 40)"
-                    style={{ transition: 'stroke-dashoffset 0.8s ease' }}
-                  />
-                </svg>
-                <span className="ats-widget-score-num" style={{ color }}>{score}</span>
+              <div className="ats-widget-summary">
+                <div className="ats-widget-score-ring" data-band={band}>
+                  <svg width="72" height="72" viewBox="0 0 80 80" aria-hidden="true">
+                    <circle className="ats-widget-ring-track" cx="40" cy="40" r="34" fill="none" strokeWidth="7" />
+                    <circle
+                      className="ats-widget-ring-value"
+                      cx="40" cy="40" r="34" fill="none"
+                      strokeWidth="7" strokeLinecap="round"
+                      strokeDasharray={2 * Math.PI * 34}
+                      strokeDashoffset={2 * Math.PI * 34 * (1 - score / 100)}
+                      transform="rotate(-90 40 40)"
+                    />
+                  </svg>
+                  <span className="ats-widget-score-num">{score}</span>
+                </div>
+                <div className="ats-widget-verdict">
+                  <strong>{verdict}</strong>
+                  <span>
+                    {missing.length > 0
+                      ? `${missing.length} keyword${missing.length === 1 ? '' : 's'} from the job ${missing.length === 1 ? 'is' : 'are'} missing.`
+                      : 'No missing keywords found.'}
+                  </span>
+                </div>
               </div>
 
-              {result.missing_keywords?.length > 0 && (
+              {missing.length > 0 && (
                 <div className="ats-widget-section">
-                  <h4><AlertTriangle size={12} /> Missing Keywords</h4>
+                  <h4><AlertTriangle size={12} aria-hidden="true" /> Missing keywords</h4>
                   <div className="ats-widget-tags">
-                    {result.missing_keywords.map((kw, i) => (
+                    {missing.map((kw, i) => (
                       <span key={i} className="ats-widget-tag missing">{kw}</span>
                     ))}
                   </div>
@@ -122,7 +121,7 @@ const ATSScoreWidget = ({ onTailor }) => {
 
               {result.tips?.length > 0 && (
                 <div className="ats-widget-section">
-                  <h4><CheckCircle size={12} /> Quick Fixes</h4>
+                  <h4><CheckCircle size={12} aria-hidden="true" /> Quick fixes</h4>
                   <ul className="ats-widget-tips">
                     {result.tips.map((tip, i) => (
                       <li key={i}>{tip}</li>
@@ -135,10 +134,10 @@ const ATSScoreWidget = ({ onTailor }) => {
                 <div className="ats-widget-tailor">
                   <button
                     type="button"
-                    className="btn btn-primary btn-sm ats-widget-btn"
+                    className="btn btn-primary ats-widget-btn ats-widget-tailor-btn"
                     onClick={() => onTailor(jobDescription.trim())}
                   >
-                    <Wand2 size={12} aria-hidden="true" /> Tailor my CV to this job
+                    <Wand2 size={14} aria-hidden="true" /> Tailor my CV to this job
                   </button>
                   <p className="ats-widget-tailor-hint">
                     {jobDescription.trim().length >= 10
@@ -149,9 +148,43 @@ const ATSScoreWidget = ({ onTailor }) => {
               )}
             </div>
           )}
+
+          <div className="ats-widget-fields">
+            <div className="ats-widget-field">
+              <label className="sr-only" htmlFor="ats-widget-job-title">Target job title</label>
+              <input
+                id="ats-widget-job-title"
+                className="form-input form-input-sm"
+                value={jobTitle}
+                onChange={(e) => setJobTitle(e.target.value)}
+                placeholder={resumeData?.personal_info?.job_title || 'Target job title'}
+              />
+            </div>
+            <div className="ats-widget-field">
+              <label className="sr-only" htmlFor="ats-widget-job-desc">Job description (optional)</label>
+              <textarea
+                id="ats-widget-job-desc"
+                className="form-textarea form-textarea-sm"
+                value={jobDescription}
+                onChange={(e) => setJobDescription(e.target.value)}
+                placeholder="Paste job description (optional)"
+                rows={3}
+              />
+            </div>
+            <button
+              type="button"
+              className={`btn ${result ? 'btn-secondary' : 'btn-primary'} btn-sm ats-widget-btn`}
+              onClick={handleScore}
+              disabled={loading}
+            >
+              {loading
+                ? <><Loader size={12} className="spin" aria-hidden="true" /> Scoring...</>
+                : <><BarChart3 size={12} aria-hidden="true" /> {result ? 'Score again' : 'Check score'}</>}
+            </button>
+          </div>
         </div>
       )}
-    </div>
+    </section>
   );
 };
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { generateEmail } from '../services/api';
-import { Mail, Loader, Copy, Download, RefreshCw } from 'lucide-react';
+import { Mail, Copy, Download, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import './EmailGenerator.css';
 
@@ -67,17 +67,16 @@ const EmailGenerator = () => {
   const showStartDate = type === 'accept';
 
   return (
-    <div className="em">
-      <header className="em-head">
-        <h1 className="em-title">Follow-up emails</h1>
-        <p className="em-sub">
-          Thank-you notes, nudges and replies, written from the details of the
-          role. You edit the draft before it goes anywhere.
-        </p>
+    <div className="app-page em">
+      <header className="page-head">
+        <div>
+          <h1>Follow-up emails</h1>
+          <p>Thank-you notes, nudges and replies, written from the details of the role. You edit the draft before it goes anywhere.</p>
+        </div>
       </header>
 
-      <div className="em-layout">
-        <div className="em-form">
+      <div className="tool-layout">
+        <section className="tool-inputs em-form" aria-label="Email details">
           <fieldset className="em-types">
             <legend className="form-label">What kind of email?</legend>
             {EMAIL_TYPES.map((t) => (
@@ -94,110 +93,106 @@ const EmailGenerator = () => {
             ))}
           </fieldset>
 
-          <div className="em-fields">
-            <div className="form-row">
-              <div className="form-group">
-                <label className="form-label" htmlFor="em-company">
-                  Company <span className="form-required" aria-hidden="true">*</span>
-                </label>
-                <input
-                  id="em-company"
-                  required
-                  className="form-input"
-                  value={context.company}
-                  onChange={(e) => setContext({ ...context, company: e.target.value })}
-                  placeholder="Google"
-                />
-              </div>
-              <div className="form-group">
-                <label className="form-label" htmlFor="em-position">
-                  Position <span className="form-required" aria-hidden="true">*</span>
-                </label>
-                <input
-                  id="em-position"
-                  required
-                  className="form-input"
-                  value={context.position}
-                  onChange={(e) => setContext({ ...context, position: e.target.value })}
-                  placeholder="Frontend Engineer"
-                />
-              </div>
-            </div>
-
-            {showInterviewer && (
-              <div className="form-group">
-                <label className="form-label" htmlFor="em-interviewer">Interviewer name</label>
-                <input
-                  id="em-interviewer"
-                  className="form-input"
-                  value={context.interviewerName}
-                  onChange={(e) => setContext({ ...context, interviewerName: e.target.value })}
-                  placeholder="Jane Smith"
-                />
-              </div>
-            )}
-
-            {showAppliedDate && (
-              <div className="form-group">
-                <label className="form-label" htmlFor="em-applied">Applied on</label>
-                <input
-                  id="em-applied"
-                  className="form-input"
-                  type="date"
-                  value={context.appliedDate}
-                  onChange={(e) => setContext({ ...context, appliedDate: e.target.value })}
-                />
-              </div>
-            )}
-
-            {showStartDate && (
-              <div className="form-group">
-                <label className="form-label" htmlFor="em-start">Start date</label>
-                <input
-                  id="em-start"
-                  className="form-input"
-                  type="date"
-                  value={context.startDate}
-                  onChange={(e) => setContext({ ...context, startDate: e.target.value })}
-                />
-              </div>
-            )}
-
+          <div className="form-row">
             <div className="form-group">
-              <label className="form-label" htmlFor="em-notes">
-                Anything to mention <span className="form-label-optional">optional</span>
+              <label className="form-label" htmlFor="em-company">
+                Company <span className="form-required" aria-hidden="true">*</span>
               </label>
-              <textarea
-                id="em-notes"
-                className="form-textarea"
-                value={context.notes}
-                onChange={(e) => setContext({ ...context, notes: e.target.value })}
-                placeholder={type === 'thank-you' ? 'What you discussed, anything you want to reinforce' : 'Anything that should shape the tone'}
-                rows={3}
+              <input
+                id="em-company"
+                required
+                className="form-input"
+                value={context.company}
+                onChange={(e) => setContext({ ...context, company: e.target.value })}
+                placeholder="Google"
               />
             </div>
-
-            <button
-              type="button"
-              className="btn btn-primary btn-lg btn-block"
-              onClick={handleGenerate}
-              disabled={loading || !context.company.trim() || !context.position.trim()}
-              data-loading={loading || undefined}
-            >
-              <Mail size={16} aria-hidden="true" />
-              {loading ? 'Writing…' : 'Write the email'}
-            </button>
+            <div className="form-group">
+              <label className="form-label" htmlFor="em-position">
+                Position <span className="form-required" aria-hidden="true">*</span>
+              </label>
+              <input
+                id="em-position"
+                required
+                className="form-input"
+                value={context.position}
+                onChange={(e) => setContext({ ...context, position: e.target.value })}
+                placeholder="Frontend Engineer"
+              />
+            </div>
           </div>
-        </div>
 
-        <div className="em-result">
+          {showInterviewer && (
+            <div className="form-group">
+              <label className="form-label" htmlFor="em-interviewer">Interviewer name</label>
+              <input
+                id="em-interviewer"
+                className="form-input"
+                value={context.interviewerName}
+                onChange={(e) => setContext({ ...context, interviewerName: e.target.value })}
+                placeholder="Jane Smith"
+              />
+            </div>
+          )}
+
+          {showAppliedDate && (
+            <div className="form-group">
+              <label className="form-label" htmlFor="em-applied">Applied on</label>
+              <input
+                id="em-applied"
+                className="form-input"
+                type="date"
+                value={context.appliedDate}
+                onChange={(e) => setContext({ ...context, appliedDate: e.target.value })}
+              />
+            </div>
+          )}
+
+          {showStartDate && (
+            <div className="form-group">
+              <label className="form-label" htmlFor="em-start">Start date</label>
+              <input
+                id="em-start"
+                className="form-input"
+                type="date"
+                value={context.startDate}
+                onChange={(e) => setContext({ ...context, startDate: e.target.value })}
+              />
+            </div>
+          )}
+
+          <div className="form-group">
+            <label className="form-label" htmlFor="em-notes">
+              Anything to mention <span className="form-label-optional">optional</span>
+            </label>
+            <textarea
+              id="em-notes"
+              className="form-textarea"
+              value={context.notes}
+              onChange={(e) => setContext({ ...context, notes: e.target.value })}
+              placeholder={type === 'thank-you' ? 'What you discussed, anything you want to reinforce' : 'Anything that should shape the tone'}
+              rows={3}
+            />
+          </div>
+
+          <button
+            type="button"
+            className="btn btn-primary btn-lg btn-block"
+            onClick={handleGenerate}
+            disabled={loading || !context.company.trim() || !context.position.trim()}
+            data-loading={loading || undefined}
+          >
+            <Mail size={16} aria-hidden="true" />
+            {loading ? 'Writing…' : 'Write the email'}
+          </button>
+        </section>
+
+        <section className="tool-result" aria-label="Your email">
           {!result && !loading && (
-            <div className="empty-state em-empty">
-              <span className="empty-state-icon">
-                <Mail size={22} aria-hidden="true" />
-              </span>
-              <h2 className="empty-state-title">Nothing written yet</h2>
-              <p className="empty-state-description">
+            <div className="tool-empty">
+              <Mail size={28} aria-hidden="true" />
+              <strong>Nothing written yet</strong>
+              <p>
                 Fill in the company and role on the left. The draft lands here,
                 fully editable, before you send it anywhere.
               </p>
@@ -207,47 +202,48 @@ const EmailGenerator = () => {
           {/* Skeleton rather than a spinner, sized like the draft it replaces
               so the panel does not resize when the text arrives. */}
           {loading && (
-            <div className="em-output" aria-busy="true">
-              <div className="skeleton" style={{ height: 38 }} />
-              <div className="skeleton" style={{ height: 260, marginTop: 12 }} />
+            <div className="paper em-paper" aria-busy="true">
+              <div className="skeleton" style={{ height: 24, width: '60%' }} />
+              <div className="skeleton" style={{ height: 260, marginTop: 20 }} />
               <p className="em-loading-note" role="status">Writing your email…</p>
             </div>
           )}
 
           {result && !loading && (
-            <div className="em-output">
-              <p className="em-subject">
-                <span className="em-subject-label">Subject</span>
-                <span className="em-subject-text">{result.subject}</span>
-              </p>
-
-              <div className="form-group">
-                <label className="form-label sr-only" htmlFor="em-body">Email body</label>
-                <textarea
-                  id="em-body"
-                  className="form-textarea em-body"
-                  value={editedBody}
-                  onChange={(e) => setEditedBody(e.target.value)}
-                  rows={12}
-                />
-              </div>
-
-              <div className="em-actions">
+            <>
+              <div className="em-toolbar">
                 <button type="button" className="btn btn-ghost btn-sm" onClick={handleGenerate}>
                   <RefreshCw size={14} aria-hidden="true" /> Write another
                 </button>
-                <div className="em-actions-right">
+                <div className="em-toolbar-right">
                   <button type="button" className="btn btn-secondary btn-sm" onClick={handleDownload}>
                     <Download size={14} aria-hidden="true" /> Download
                   </button>
-                  <button type="button" className="btn btn-primary btn-sm" onClick={handleCopy}>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={handleCopy}>
                     <Copy size={14} aria-hidden="true" /> Copy
                   </button>
                 </div>
               </div>
-            </div>
+
+              <div className="paper em-paper">
+                <p className="em-subject">
+                  <span className="em-subject-label">Subject</span>
+                  <span className="em-subject-text">{result.subject}</span>
+                </p>
+
+                <label className="sr-only" htmlFor="em-body">Email body</label>
+                <textarea
+                  id="em-body"
+                  className="em-body"
+                  value={editedBody}
+                  onChange={(e) => setEditedBody(e.target.value)}
+                  rows={14}
+                />
+              </div>
+              <span className="form-hint">Click the text to edit it. Copy and Download use your edited version.</span>
+            </>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );

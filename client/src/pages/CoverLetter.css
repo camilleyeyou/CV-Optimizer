@@ -1,175 +1,101 @@
-/* Cover Letter Page */
-.cl-page {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 2rem 1.5rem 4rem;
-  min-height: calc(100vh - var(--header-height));
-}
+/* Cover letters. Layout comes from .app-page / .tool-layout in primitives.css;
+   this file only owns the pieces specific to the letter. */
 
-.cl-header {
-  text-align: center;
-  margin-bottom: 2.5rem;
-}
+/* .tool-inputs spaces its children with a gap, so the stacking margin
+   that .form-group adds elsewhere would double it here. */
+.cl-inputs .form-group + .form-group { margin-top: 0; }
 
-.cl-header h1 {
-  font-size: 1.75rem;
-  font-weight: 800;
-  color: var(--text-primary);
-  margin: 0 0 0.5rem;
-  letter-spacing: -0.02em;
-}
+.cl-inputs .form-select { width: 100%; }
 
-.cl-header p {
-  color: var(--text-tertiary);
-  font-size: var(--text-sm);
-  margin: 0;
-}
+/* --- Loading -------------------------------------------------------------- */
 
-.cl-content {
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
-}
-
-/* Input Panel */
-.cl-input-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.cl-input-panel .form-label {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.cl-input-panel .form-select {
-  width: 100%;
-}
-
-.cl-generate-btn {
-  align-self: flex-start;
-}
-
-/* Loading */
 .cl-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 360px;
+  padding: var(--space-8);
   text-align: center;
-  padding: 3rem 1rem;
-  color: var(--text-secondary);
+  color: var(--accent-solid);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
 }
 
 .cl-loading p {
-  margin-top: 1rem;
-  font-weight: 700;
+  margin-top: var(--space-2);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
   color: var(--text-primary);
 }
 
 .cl-loading span {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--text-tertiary);
 }
 
-/* Result */
-.cl-result {
-  background: white;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-}
+/* --- Toolbar above the paper ---------------------------------------------- */
 
-.cl-result-header {
+.cl-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem 1.5rem;
-  border-bottom: 1px solid var(--border-default);
+  flex-wrap: wrap;
+  gap: var(--space-3);
 }
 
-.cl-result-header h3 {
-  font-size: var(--text-sm);
-  font-weight: 700;
+.cl-toolbar-title {
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
   color: var(--text-primary);
-  margin: 0;
 }
 
-.cl-result-actions {
+.cl-toolbar-actions {
   display: flex;
-  gap: 0.25rem;
+  flex-wrap: wrap;
+  gap: var(--space-1);
 }
 
-/* Letter display */
+/* --- The letter ----------------------------------------------------------- */
+
 .cl-letter {
-  padding: 2rem 2.5rem;
-  line-height: 1.8;
-  font-size: var(--text-sm);
-  color: var(--text-primary);
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+  overflow-wrap: anywhere;
 }
 
-.cl-letter p {
-  margin: 0 0 1rem;
-}
+.cl-letter p { margin: 0 0 var(--space-4); }
+.cl-letter p:last-child { margin-bottom: 0; }
+.cl-letter p:empty { height: var(--space-2); margin: 0; }
 
-.cl-letter p:last-child {
-  margin-bottom: 0;
-}
-
-.cl-letter p:empty {
-  height: 0.5rem;
-}
-
-/* Editor */
+/* The editor sits on the same paper and keeps the letter's type and ink, so
+   switching between Edit and Preview does not jump. The negative margin lets
+   the focus ring sit just outside the text rather than on top of it. */
 .cl-editor {
   display: block;
-  width: 100%;
-  padding: 1.5rem 2.5rem;
-  border: none;
-  border-top: 1px solid var(--border-default);
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  line-height: 1.8;
-  color: var(--text-primary);
+  width: calc(100% + var(--space-4));
+  min-height: 420px;
+  margin: calc(var(--space-2) * -1);
+  padding: var(--space-2);
+  font-family: inherit;
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
   resize: vertical;
-  background: var(--surface-overlay);
 }
 
-.cl-editor:focus {
-  outline: none;
-  background: var(--surface-raised);
-  box-shadow: inset 0 0 0 2px var(--accent-border);
-}
+.cl-editor:focus { outline: none; }
+.cl-editor:focus-visible { box-shadow: var(--focus-ring-inset); }
 
-.cl-edit-hint {
-  display: block;
-  padding: 0.5rem 2.5rem 1rem;
-  background: var(--surface-overlay);
-}
+.cl-edit-hint { display: block; }
 
-/* Mobile */
 @media (max-width: 640px) {
-  .cl-page {
-    padding: 1.5rem 1rem 3rem;
-  }
-
-  .cl-result-header {
-    flex-direction: column;
-    gap: 0.75rem;
-    align-items: flex-start;
-  }
-
-  .cl-letter {
-    padding: 1.5rem;
-  }
-
-  .cl-editor {
-    padding: 1rem 1.5rem;
-  }
-
-  .cl-edit-hint {
-    padding: 0.5rem 1.5rem 1rem;
-  }
-
-  .cl-generate-btn {
-    width: 100%;
-  }
+  .cl-toolbar { flex-direction: column; align-items: flex-start; }
+  .cl-letter,
+  .cl-editor { font-size: var(--text-sm); }
 }
